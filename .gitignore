@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Kết quả chạy thí nghiệm
+results/*
+!results/.gitkeep
+
+# Obsidian: trạng thái cửa sổ cá nhân
+.obsidian/
+
+# Tài liệu PDF (bản quyền, dung lượng lớn)
+docs/
+
+# Cấu hình editor cá nhân
+.vscode/

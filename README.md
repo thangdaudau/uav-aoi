@@ -1,0 +1,40 @@
+# UAV-IoT data collection tối ưu AoI
+
+Đồ án môn Tính toán tiến hóa (IT4906). Tối ưu tuổi thông tin (AoI) trung bình khi nhiều UAV thu thập dữ liệu có mã hóa từ các thiết bị IoT, dựa trên bài báo của Tekin (2025). Mô hình bài toán và hướng đóng góp: [notes/Summary.md](notes/Summary.md).
+
+## Cấu trúc
+
+```
+notes/          Ghi chú Obsidian (Summary.md: mô hình hóa, đóng góp)
+docs/           Tài liệu tham khảo: paper/, course/, hoclieu/ (PDF không đưa vào git)
+report/         Báo cáo, slide nộp
+src/uavaoi/     Mã nguồn
+  params.py       Tham số mô phỏng (Table 2, 3)
+  instance.py     Sinh topology, kích thước gói
+  model.py        Công thức năng lượng, thời gian, AoI
+  split.py        Chia hoán vị thành lộ trình: tham lam / cân bằng
+  evaluate.py     Đánh giá lời giải một vòng
+  simulation.py   Mô phỏng nhiều vòng
+  ga.py           Giải thuật di truyền (DEAP)
+experiments/    Script chạy thí nghiệm
+results/        Kết quả chạy (không đưa vào git)
+tests/          Kiểm thử
+```
+
+## Cài đặt
+
+Cần [uv](https://docs.astral.sh/uv/). Trên WSL nên đặt venv trong hệ thống file Linux (nhanh hơn nhiều so với `/mnt/...`):
+
+```bash
+uv venv ~/.venvs/uav --python 3.12
+source ~/.venvs/uav/bin/activate
+uv sync --active
+```
+
+Các lần sau chỉ cần `source ~/.venvs/uav/bin/activate`.
+
+## Chạy kiểm thử
+
+```bash
+pytest
+```
