@@ -136,10 +136,14 @@ def _evolve_target(inst: Instance, split: str, tb: base.Toolbox, pop: int, ngen:
             del ind.fitness.values
         assign(inds)
 
+    def save(inds: list[Any]) -> list[Any]:
+        return [tb.clone(ind) for ind in inds]
+
     population: list[Any] = tb.population(n=pop)
     k = min(min_routes(inst, np.asarray(ind, dtype=np.int64) + 1) for ind in population)
     assign(population)
-    k_ok, final, stall = k, k == 1, 0  # k_ok: mức K nhỏ nhất đã đạt
+    # k_ok: mức K nhỏ nhất đã đạt; saved: quần thể lúc đạt mức đó (fitness tính ở K = k_ok)
+    k_ok, saved, final, stall = k, save(population), k == 1, 0
     if not final:
         retarget(k - 1, population)
     curve = [float(best_key[1])]
@@ -149,15 +153,15 @@ def _evolve_target(inst: Instance, split: str, tb: base.Toolbox, pop: int, ngen:
         population[:] = offspring
         if not final:
             if reach(population):
-                k_ok, stall = k, 0
+                k_ok, saved, stall = k, save(population), 0
                 final = k == 1
                 if not final:
                     retarget(k - 1, population)
             else:
                 stall += 1
-                if stall >= g_stall:
-                    final = True
-                    retarget(k_ok, population)
+                if stall >= g_stall:  # quay về mức k_ok với quần thể đã lưu
+                    final, k = True, k_ok
+                    population[:] = saved
         curve.append(float(best_key[1]))
         if verbose:
             print(f"gen {gen}: K mục tiêu {k}, tốt nhất (K, X̄) = {best_key}")
