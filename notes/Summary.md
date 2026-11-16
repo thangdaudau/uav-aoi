@@ -454,11 +454,30 @@ với $F[0][0] = +\infty$, các trạng thái không đạt được bằng $-\i
 
 #### b. MIP
 
-TODO: Giải mô hình VRP (A.1)–(A.11) bằng solver MIP mã nguồn mở. Ứng viên: PuLP + HiGHS/CBC hoặc OR-Tools; chọn sau khi tham khảo cách cài VRP có ràng buộc thời gian trên GitHub. Code đặt ở `src/uavaoi/mip.py`.
+Mô hình (A.1)–(A.11) được giải bằng HiGHS [3] qua `scipy.optimize.milp` (`src/uavaoi/mip.py`, hàm `solve_mip`), với $K$ cho trước. Các UAV giống nhau nên mô hình được cài ở dạng hai chỉ số [2]: bỏ chỉ số UAV, $x_{ij} = 1$ nếu có một UAV bay thẳng từ $i$ đến $j$. Mỗi nút do đúng một UAV ghé nên mỗi nút chỉ cần một biến thời gian và một biến năng lượng, và mỗi lời giải có đúng một cách biểu diễn, không phụ thuộc cách đánh số UAV.
 
-- $K$ cố định trong mô hình, nên giải lần lượt cho từng $K$: $K^*$ mà GA tìm được và các giá trị lân cận.
-- Hàm mục tiêu (A.1) và $t_{\text{end}}$ đã tuyến tính.
-- Chỉ giải được với $M$ nhỏ (khoảng $\le 15$), có giới hạn thời gian. Ghi lại nghiệm tối ưu, hoặc nghiệm tốt nhất kèm cận dưới (gap).
+**Biến.** $x_{ij} \in \{0, 1\}$ với $i, j \in \mathcal{V}$, $i \ne j$; $t_i$ là mốc thời gian lấy mẫu tại nút $i$; $e_i$ là năng lượng UAV đã tiêu thụ khi xong nút $i$, tính từ lúc rời trạm; $t_{\text{end}}$.
+
+**Mục tiêu.** (A.1), với $t_i$ là biến trực tiếp.
+
+**Ràng buộc.** Ký hiệu $c_{ij} = T_{ij}^{\text{flg}} + T_j^{\text{hov}}$ và $E_j^{\text{srv}} = E_j^{\text{hov}} + E_j^{\text{com}}$.
+
+$$\sum_{j \in \mathcal{V}} x_{ij} = \sum_{j \in \mathcal{V}} x_{ji} = 1, \quad \forall i \in \mathcal{S}_a \quad (B.1)$$
+
+$$\sum_{j \in \mathcal{S}_a} x_{0j} \le K \quad (B.2)$$
+
+$$t_i + c_{ij} - \mathbb{M}_{ij} (1 - x_{ij}) \le t_j \le t_i + c_{ij} + \mathbb{M}'_{ij} (1 - x_{ij}), \quad \forall i \in \mathcal{V}, \; j \in \mathcal{S}_a, \quad t_0 = 0 \quad (B.3)$$
+
+$$e_j \ge e_i + E_{ij}^{\text{flg}} + E_j^{\text{srv}} - \mathbb{M}^e_{ij} (1 - x_{ij}), \quad E_{0i}^{\text{flg}} + E_i^{\text{srv}} \le e_i \le E_{\text{battery}}^{\text{UAV}} - E_{i0}^{\text{flg}}, \quad \forall i, j \in \mathcal{S}_a \quad (B.4)$$
+
+$$t_{\text{end}} \ge t_i + T_{i0}^{\text{flg}}, \quad \forall i \in \mathcal{S}_a \quad (B.5)$$
+
+- (B.1), (B.2) thay cho (A.2)–(A.4); (B.3) là (A.5a), (A.5b); (B.4) là (A.9) viết theo năng lượng tích lũy dọc lộ trình; (B.5) thay cho (A.7), (A.8). (A.6) không còn cần vì $t_i$ không tách theo UAV.
+- (B.3): mốc thời gian tăng ngặt dọc mỗi cung nên loại mọi chu trình con không qua trạm, như ràng buộc Miller–Tucker–Zemlin [4].
+- (B.5) không cần Big-M: theo bất đẳng thức tam giác, UAV ghé $i$ không về trạm sớm hơn $t_i + T_{i0}^{\text{flg}}$, và dấu bằng đạt tại nút cuối của lộ trình về muộn nhất.
+- Big-M tính riêng cho từng cung từ cận của biến: $t_i \in [c_{0i}, \, T_{\max} - T_{i0}^{\text{flg}}]$, với $T_{\max} = \min\big(E_{\text{battery}}^{\text{UAV}} / \min(P_{\text{flg}}, P_{\text{hov}}), \; \sum_{i \in \mathcal{V}} \max_j T_{ij}^{\text{flg}} + \sum_i T_i^{\text{hov}}\big)$ là cận trên thời gian của một lộ trình; $\mathbb{M}_{ij} = \overline{t}_i + c_{ij} - \underline{t}_j$, $\mathbb{M}'_{ij} = \overline{t}_j - \underline{t}_i - c_{ij}$, $\mathbb{M}^e_{ij}$ tương tự với $e$. Cung $(i, j)$ mà lộ trình $0 \to i \to j \to 0$ đã vượt pin bị loại khỏi mô hình.
+
+**Đầu ra.** Các lộ trình đọc từ $x$ được đánh giá bằng cùng hàm `evaluate_routes` của GA. Khi hết giới hạn thời gian, hàm trả về lời giải tốt nhất cùng cận dưới của $\overline{X}$ và gap. `tests/test_mip.py` đối chiếu MIP với lời giải vét cạn (mọi hoán vị, mọi cách cắt thành tối đa $K$ đoạn) trên bài toán 6 nút.
 
 ### 3.2 Giải pháp khác: NSGA-II cho $(\overline{X}, K)$
 
@@ -496,7 +515,7 @@ TODO (chung):
 - Bài toán một vòng, thiết bị ESP32, 4 phương pháp mã hóa (CP-ABE-BSW, KB-ABE-GPSW, KB-ABE-YCT, NoEnc), $M \in \{40, 60, 80, 100, 120\}$.
 - 15 topology ngẫu nhiên cho mỗi giá trị $M$ (ít hơn 30 topology của [1] để rút ngắn thời gian chạy), dùng chung cho 4 phương pháp mã hóa. Tổng cộng $5 \times 4 \times 15 = 300$ ô.
 - Ghép cặp: trong mỗi ô, hai lượt GA dùng chung bộ dữ liệu và chung seed của GA ($100000M + 1000 \cdot \text{chỉ số phương pháp} + t$); chỉ khác phép chia. Tham số GA theo mục 3.1a (quần thể 60, 1000 thế hệ).
-- Thêm một cấu hình đối chứng (*resplit*): lấy hoán vị tốt nhất của GA + chia tham lam rồi chia lại bằng phép chia cân bằng, không tìm kiếm lại. Cấu hình này tách tác dụng của riêng phép chia khỏi tác dụng của quá trình tìm kiếm.
+- Thêm một cấu hình đối chứng (_resplit_): lấy hoán vị tốt nhất của GA + chia tham lam rồi chia lại bằng phép chia cân bằng, không tìm kiếm lại. Cấu hình này tách tác dụng của riêng phép chia khỏi tác dụng của quá trình tìm kiếm.
 - Lệnh chạy: `python experiments/exp1_split.py --topologies 15`. Kết quả ở `results/exp1_split/` (runs.csv, summary.csv, convergence.csv, aoi_vs_M.png).
 
 **Kết quả.** Trung bình trên 15 topology; "giảm" là mức giảm $\overline{X}$ trung bình theo cặp của GA + chia cân bằng so với GA + chia tham lam; "thắng" là số cặp có $\overline{X}$ nhỏ hơn; "p" là p-value của kiểm định hạng có dấu Wilcoxon theo cặp, hai phía, trên 15 cặp $\overline{X}$ (giả thuyết $H_0$: hai phép chia cho $\overline{X}$ như nhau).
@@ -532,15 +551,50 @@ TODO (chung):
 - **Kiểm định Wilcoxon.** Cả 20 ô đều có $p < 0{,}05$; p nhỏ nhất là $6{,}1 \times 10^{-5}$, mức nhỏ nhất có thể đạt được với 15 cặp khi phép chia cân bằng thắng cả 15. Nếu hiệu chỉnh Bonferroni cho 20 phép kiểm định (ngưỡng $0{,}05 / 20 = 0{,}0025$), 19/20 ô vẫn có ý nghĩa; ô duy nhất không đạt là NoEnc, $M = 100$ ($p = 2{,}6 \times 10^{-3}$, thắng 12/15). Gộp cả 300 cặp: $p = 5{,}2 \times 10^{-50}$.
 - **$K$ không giữ nguyên.** Với một hoán vị cho trước, hai phép chia cho cùng $K$. Nhưng GA + chia cân bằng hội tụ về những hoán vị khác, có $K$ trung bình lớn hơn 0,13–0,8 UAV. Để tách phần lợi do dùng thêm UAV: xét riêng 145 cặp có cùng $K$, phép chia cân bằng vẫn thắng 140 cặp, $\overline{X}$ giảm trung bình 8,8%. Vậy phần lớn lợi ích đến từ việc chia đều, không chỉ từ việc dùng thêm UAV.
 - **Chỉ số $\overline{X} \times K$** gần như hòa: phép chia cân bằng tốt hơn ở 151/300 cặp, trung bình kém hơn 1,0%. Theo chỉ số kết hợp này, phép chia cân bằng không cải thiện rõ.
-- **Đối chứng *resplit*** không tốt hơn phép chia tham lam ở cặp nào: kém hơn ở 174 cặp, và bằng đúng ở 126 cặp còn lại (phép chia cân bằng trả về đúng cách chia của tham lam). Theo từng ô, $\overline{X}$ tăng trung bình 1,2–23,6%. Chia cân bằng lại một hoán vị vốn được tối ưu cho phép chia tham lam thì không có lợi. Lợi ích chỉ xuất hiện khi GA tìm kiếm cùng với phép chia cân bằng, tức là tìm được các hoán vị hợp với phép chia đó.
+- **Đối chứng _resplit_** không tốt hơn phép chia tham lam ở cặp nào: kém hơn ở 174 cặp, và bằng đúng ở 126 cặp còn lại (phép chia cân bằng trả về đúng cách chia của tham lam). Theo từng ô, $\overline{X}$ tăng trung bình 1,2–23,6%. Chia cân bằng lại một hoán vị vốn được tối ưu cho phép chia tham lam thì không có lợi. Lợi ích chỉ xuất hiện khi GA tìm kiếm cùng với phép chia cân bằng, tức là tìm được các hoán vị hợp với phép chia đó.
 - **Hội tụ.** Trong 100 thế hệ cuối, $\overline{X}$ tốt nhất vẫn giảm thêm khoảng 0,35% với phép chia tham lam và 0,39% với phép chia cân bằng. GA chưa hội tụ hẳn, nhưng mức còn lại tương đương ở hai cấu hình, nên so sánh vẫn công bằng. Thời gian một lượt GA trung bình là 29 s (tham lam) và 43 s (cân bằng).
 
 ### 4.2 Thí nghiệm 2: MIP vs GA
 
-TODO:
+**Mục đích.** Đo khoảng cách giữa $\overline{X}$ của GA (hai phép chia) và $\overline{X}$ tối ưu ở cùng $K$, cùng thời gian giải của MIP (mục 3.1b) theo $M$.
 
-- Lưới: $M \in \{6, 8, 10, 12, 15\}$, khoảng 10 topology mỗi $M$, ESP32, CP-ABE-BSW và NoEnc.
-- Đo gap $\overline{X}$ của GA (chia tham lam và chia cân bằng) so với nghiệm MIP ở cùng $K$, và thời gian giải của MIP theo $M$ (khả năng mở rộng).
+**Thiết lập.**
+
+- Bài toán một vòng, ESP32, CP-ABE-BSW và NoEnc, $M \in \{5, 6, 7, 8\}$, 10 topology cho mỗi $M$, sinh như Thí nghiệm 1 (seed $1000M + t$).
+- Hai mức pin UAV: 100 kJ (mục 2.7) và 40 kJ. Với 100 kJ, 158/160 lời giải GA ở $M \le 8$ dùng $K = 1$, khi đó hai phép chia cho cùng một lời giải; với 40 kJ, 124/160 lời giải dùng $K$ từ 2 đến 4, nên so được hai phép chia.
+- Mỗi ô chạy GA + chia tham lam và GA + chia cân bằng (tham số và seed GA như Thí nghiệm 1), rồi giải MIP với $K$ bằng $K$ của từng lời giải GA (giới hạn 600 s, `mip_rel_gap` $= 10^{-4}$). Tổng cộng $2 \times 4 \times 2 \times 10 = 160$ ô.
+- Gap $= (\overline{X}_{\text{GA}} - \overline{X}_{\text{MIP}}) / \overline{X}_{\text{MIP}}$; "đạt" là số topology có gap $< 0{,}01\%$ (dung sai của MIP).
+- Lệnh chạy: `python experiments/exp2_mip.py`. Kết quả ở `results/exp2_mip/` (runs.csv, summary.csv, gap_time.png).
+
+**Kết quả.** MIP chứng minh được tối ưu ở cả 175 lần giải. Gap ghi dạng trung bình (lớn nhất) trên 10 topology.
+
+| Pin    | Phương pháp | $M$ | $K$ TB | Thời gian MIP TB / max (s) | Gap tham lam  | Đạt   | Gap cân bằng  | Đạt   |
+| ------ | ----------- | --- | ------ | -------------------------- | ------------- | ----- | ------------- | ----- |
+| 100 kJ | CP-ABE-BSW  | 5   | 1,00   | 0,24 / 0,31                | 0,00 (0,00)   | 10/10 | 0,00 (0,00)   | 10/10 |
+| 100 kJ | CP-ABE-BSW  | 6   | 1,00   | 0,96 / 1,29                | 0,00 (0,00)   | 10/10 | 0,00 (0,00)   | 10/10 |
+| 100 kJ | CP-ABE-BSW  | 7   | 1,00   | 9,37 / 10,23               | 0,27 (2,35)   | 8/10  | 0,27 (2,35)   | 8/10  |
+| 100 kJ | CP-ABE-BSW  | 8   | 1,10   | 59,61 / 85,59              | 0,12 (0,81)   | 8/10  | 2,18 (13,84)  | 6/10  |
+| 100 kJ | NoEnc       | 5   | 1,00   | 0,18 / 0,41                | 0,00 (0,00)   | 10/10 | 0,00 (0,00)   | 10/10 |
+| 100 kJ | NoEnc       | 6   | 1,00   | 0,62 / 1,00                | 0,00 (0,00)   | 10/10 | 0,00 (0,00)   | 10/10 |
+| 100 kJ | NoEnc       | 7   | 1,00   | 3,51 / 5,13                | 0,49 (4,87)   | 9/10  | 0,49 (4,87)   | 9/10  |
+| 100 kJ | NoEnc       | 8   | 1,00   | 22,00 / 63,74              | 2,02 (20,25)  | 9/10  | 2,02 (20,25)  | 9/10  |
+| 40 kJ  | CP-ABE-BSW  | 5   | 2,25   | 0,24 / 0,42                | 11,74 (53,00) | 5/10  | 1,98 (12,68)  | 7/10  |
+| 40 kJ  | CP-ABE-BSW  | 6   | 2,45   | 0,80 / 1,26                | 4,48 (23,56)  | 5/10  | 3,79 (23,49)  | 6/10  |
+| 40 kJ  | CP-ABE-BSW  | 7   | 3,10   | 2,85 / 5,87                | 5,78 (15,99)  | 3/10  | 3,78 (17,91)  | 3/10  |
+| 40 kJ  | CP-ABE-BSW  | 8   | 3,65   | 7,62 / 18,17               | 6,28 (13,70)  | 2/10  | 4,13 (12,10)  | 2/10  |
+| 40 kJ  | NoEnc       | 5   | 1,15   | 0,24 / 0,41                | 0,03 (0,31)   | 9/10  | 1,77 (17,36)  | 8/10  |
+| 40 kJ  | NoEnc       | 6   | 1,45   | 0,75 / 1,37                | 7,38 (48,41)  | 7/10  | 4,19 (26,90)  | 6/10  |
+| 40 kJ  | NoEnc       | 7   | 1,65   | 3,20 / 8,08                | 8,75 (27,74)  | 5/10  | 11,34 (24,19) | 2/10  |
+| 40 kJ  | NoEnc       | 8   | 1,95   | 6,02 / 11,34               | 10,36 (21,78) | 0/10  | 6,31 (11,36)  | 0/10  |
+
+![Gap và thời gian MIP theo M](../results/exp2_mip/gap_time.png)
+
+**Nhận xét.**
+
+- **$K = 1$ (pin 100 kJ).** GA đạt tối ưu ở 74/80 lượt với phép chia tham lam và 72/80 với phép chia cân bằng; gap trung bình không quá 2,2%. Với một UAV, bài toán chỉ còn là chọn thứ tự, và GA tìm thứ tự gần tối ưu.
+- **$K \ge 2$ (pin 40 kJ).** Gap trung bình lên tới 11,7%, và số topology đạt tối ưu giảm theo $M$, đến 0/10 ở NoEnc, $M = 8$. Phép chia cân bằng có gap trung bình nhỏ hơn phép chia tham lam ở 6/8 ô (cả 4 ô CP-ABE-BSW); hai ô ngược lại là NoEnc với $M = 5$ và $M = 7$.
+- **Nguồn của gap là phép chia.** Ở $M = 5$ (120 hoán vị), lời giải của GA trùng với lời giải tốt nhất trên mọi hoán vị với cùng phép chia ở 38/40 lượt, trong khi gap vẫn lên tới 53%. Mỗi phép chia chỉ sinh ra các lộ trình là đoạn liên tiếp của hoán vị, cắt theo tiêu chí năng lượng (nhồi đầy hoặc cân bằng) chứ không theo $\overline{X}$, nên lời giải tối ưu ở cùng $K$ có thể nằm ngoài tập lời giải mà GA biểu diễn được.
+- **Thời gian giải MIP** tăng 3–10 lần cho mỗi nút thêm vào ở pin 100 kJ ($K = 1$, lộ trình dài) và 2–4 lần ở pin 40 kJ. Ở $M = 10$–$15$ với pin 100 kJ và giới hạn 60 s, MIP không chứng minh được tối ưu (cận dưới thấp hơn nghiệm 30–75%), nên lưới dừng ở $M = 8$.
 
 ### 4.3 Thí nghiệm 3: NSGA-II
 
@@ -571,3 +625,9 @@ TODO:
 ## Tài liệu tham khảo
 
 [1] N. Tekin, "Age of Information minimization for secure data collection in multi UAV-assisted IoT applications," _Internet of Things_, vol. 33, p. 101672, 2025. doi: [10.1016/j.iot.2025.101672](https://doi.org/10.1016/j.iot.2025.101672). Bản PDF: [docs/paper](../docs/paper/Age%20of%20Information%20minimization%20for%20secure%20data%20collection%20in%20multi%20UAV-assisted%20IoT%20applications.pdf)
+
+[2] P. Toth and D. Vigo (eds.), _The Vehicle Routing Problem_, SIAM Monographs on Discrete Mathematics and Applications, 2002. doi: [10.1137/1.9780898718515](https://doi.org/10.1137/1.9780898718515).
+
+[3] Q. Huangfu and J. A. J. Hall, "Parallelizing the dual revised simplex method," _Mathematical Programming Computation_, vol. 10, no. 1, pp. 119–142, 2018. doi: [10.1007/s12532-017-0130-5](https://doi.org/10.1007/s12532-017-0130-5).
+
+[4] C. E. Miller, A. W. Tucker, and R. A. Zemlin, "Integer programming formulation of traveling salesman problems," _Journal of the ACM_, vol. 7, no. 4, pp. 326–329, 1960. doi: [10.1145/321043.321046](https://doi.org/10.1145/321043.321046).

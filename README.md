@@ -16,6 +16,7 @@ src/uavaoi/     Mã nguồn
   evaluate.py     Đánh giá lời giải một vòng
   simulation.py   Mô phỏng nhiều vòng
   ga.py           Giải thuật di truyền (DEAP)
+  mip.py          MIP với K cố định (HiGHS qua scipy)
 experiments/    Script chạy thí nghiệm
 results/        Kết quả chạy (không đưa vào git)
 tests/          Kiểm thử
@@ -44,6 +45,8 @@ pytest
 ```bash
 python experiments/exp1_split.py --quick   # chạy thử vài giây
 python experiments/exp1_split.py           # Thí nghiệm 1 đầy đủ (~1 giờ, 7 tiến trình)
+python experiments/exp2_mip.py --quick     # chạy thử ~1,5 phút
+python experiments/exp2_mip.py             # Thí nghiệm 2 đầy đủ (~30 phút, 2 tiến trình)
 ```
 
-Kết quả ghi vào `results/exp1_split/`.
+Kết quả ghi vào `results/exp1_split/`, `results/exp2_mip/`.

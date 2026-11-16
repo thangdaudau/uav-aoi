@@ -45,9 +45,9 @@ def build_instance(coords: npt.ArrayLike, L: npt.ArrayLike, tau: float,
                     p_flg=model.p_flight(), e_bat=e_bat)
 
 
-def make_instance(M: int, tau: float, seed: int) -> Instance:
+def make_instance(M: int, tau: float, seed: int, e_bat: float = P.E_BAT_UAV) -> Instance:
     """Topology và kích thước gói ngẫu nhiên, tái lập theo seed."""
     rng = np.random.default_rng(seed)
     coords = rng.uniform(0, P.AREA, size=(M, 2))
     L = rng.choice(P.PACKET_SIZES, size=M)
-    return build_instance(coords, L, tau)
+    return build_instance(coords, L, tau, e_bat=e_bat)
