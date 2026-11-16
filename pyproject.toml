@@ -8,10 +8,15 @@ dependencies = [
     "deap",
     "numpy",
     "matplotlib",
+    "scipy>=1.18.1",
 ]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = [
+    "pyright[nodejs]>=1.1.414",
+    "pytest",
+    "scipy-stubs>=1.18.1.1",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -19,3 +24,8 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/uavaoi"]
+
+[tool.pyright]
+include = ["src", "tests", "experiments"]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"

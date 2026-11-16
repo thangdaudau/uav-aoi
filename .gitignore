@@ -16,3 +16,8 @@ docs/
 
 # Cấu hình editor cá nhân
 .vscode/
+# Cấu hình Claude Code cá nhân (hook pyright)
+.claude/
+# Index CodeGraph (cục bộ, tự sinh)
+.codegraph/
+.codegraph-wsl/

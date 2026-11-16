@@ -8,5 +8,5 @@ MODULES = ["params", "instance", "model", "split", "evaluate", "simulation", "ga
 
 
 @pytest.mark.parametrize("name", MODULES)
-def test_import(name):
+def test_import(name: str) -> None:
     importlib.import_module(f"uavaoi.{name}")

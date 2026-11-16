@@ -1,0 +1,8 @@
+from typing import Any
+
+from deap.base import Toolbox
+from deap.tools import HallOfFame, Logbook, Statistics
+
+def eaSimple(population: list[Any], toolbox: Toolbox, cxpb: float, mutpb: float, ngen: int,
+             stats: Statistics | None = None, halloffame: HallOfFame | None = None,
+             verbose: bool = ...) -> tuple[list[Any], Logbook]: ...

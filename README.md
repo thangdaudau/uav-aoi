@@ -38,3 +38,12 @@ Các lần sau chỉ cần `source ~/.venvs/uav/bin/activate`.
 ```bash
 pytest
 ```
+
+## Chạy thí nghiệm
+
+```bash
+python experiments/exp1_split.py --quick   # chạy thử vài giây
+python experiments/exp1_split.py           # Thí nghiệm 1 đầy đủ (~1 giờ, 7 tiến trình)
+```
+
+Kết quả ghi vào `results/exp1_split/`.

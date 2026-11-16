@@ -1,0 +1,6 @@
+from typing import Any
+
+def create(name: str, base: type, **kargs: Any) -> None: ...
+
+# các lớp tạo bằng create() chỉ có lúc chạy
+def __getattr__(name: str) -> Any: ...

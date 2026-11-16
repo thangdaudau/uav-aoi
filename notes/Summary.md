@@ -318,7 +318,6 @@ Các mục 2.6.2–2.6.7 dưới đây là **phần bổ sung của nhóm**, kh�
 #### 2.6.3 Biến quyết định (Decision Variables)
 
 - $x_{ij}^u \in \{0, 1\}$: Biến nhị phân chỉ thị định tuyến. $x_{ij}^u = 1$ nếu UAV $u$ bay trực tiếp từ điểm $i$ sang điểm $j$ ($i, j \in \mathcal{V}, i \ne j$); ngược lại $x_{ij}^u = 0$.
-- $q_i \ge 0$: Biến phụ trợ liên tục biểu diễn thứ tự ghé thăm của các nút IoT $i \in \mathcal{S}_a$ nhằm khử chu trình con (MTZ formulation).
 - $t_i^u \ge 0$: Mốc thời gian UAV $u$ hoàn thành thu thập dữ liệu tại nút $i$ (bằng $0$ nếu $u$ không ghé $i$).
 - $t_{\text{end}}^u \ge 0$: Mốc thời gian UAV $u$ hoàn tất lộ trình và quay trở về trạm sạc gốc $0$.
 - $t_{\text{end}} = \max_{u \in \mathcal{D}} \{ t_{\text{end}}^u \}$: Mốc thời gian chiếc UAV cuối cùng quay về trạm sạc.
@@ -329,7 +328,7 @@ Cực tiểu hóa tuổi thông tin trung bình ($\overline{X}$) của các thi�
 
 $$\min \quad \overline{X} = \frac{1}{|\mathcal{S}_a|} \sum_{i \in \mathcal{S}_a} (t_{\text{end}} - t_i) \quad (A.1)$$
 
-_(Trong đó $t_i = \sum_{u \in \mathcal{D}} t_i^u$ là mốc thời gian thiết bị $i$ hoàn thành việc lấy mẫu dữ liệu; tổng này đúng nhờ ràng buộc (A.8) ép $t_i^u = 0$ với mọi UAV không ghé $i$)_.
+_(Trong đó $t_i = \sum_{u \in \mathcal{D}} t_i^u$ là mốc thời gian thiết bị $i$ hoàn thành việc lấy mẫu dữ liệu; tổng này đúng nhờ ràng buộc (A.6) ép $t_i^u = 0$ với mọi UAV không ghé $i$)_.
 
 #### 2.6.5 Các ràng buộc định tuyến luồng (Routing & Flow Conservation Constraints)
 
@@ -342,37 +341,31 @@ _(Trong đó $t_i = \sum_{u \in \mathcal{D}} t_i^u$ là mốc thời gian thiế
 - **Bảo toàn luồng chuyển tiếp (Vào điểm nào thì phải rời điểm đó):**
     $$\sum_{j \in \mathcal{V}, j \ne i} x_{ji}^u - \sum_{j \in \mathcal{V}, j \ne i} x_{ij}^u = 0, \quad \forall i \in \mathcal{V}, \; \forall u \in \mathcal{D} \quad (A.4)$$
 
-- **Khử chu trình con (Subtour Elimination - MTZ formulation):**
-    $$q_i - q_j + |\mathcal{S}_a| \sum_{u \in \mathcal{D}} x_{ij}^u \le |\mathcal{S}_a| - 1, \quad \forall i, j \in \mathcal{S}_a, \; i \ne j \quad (A.5)$$
-    $$1 \le q_i \le |\mathcal{S}_a|, \quad \forall i \in \mathcal{S}_a \quad (A.6)$$
-
-    _(Vì thời gian bay và thời gian lơ lửng luôn dương, các ràng buộc thời gian (A.7a)–(A.7b) đã tự loại chu trình con; (A.5)–(A.6) là dư thừa và có thể bỏ.)_
-
 #### 2.6.6 Ràng buộc thời gian và nhãn thời điểm (Timing Constraints)
 
 - **Tính tích lũy mốc thời gian dọc theo quỹ đạo bay** (hai chiều, nên đẳng thức xảy ra trên mỗi cung được dùng, đúng với (15); UAV không được chờ):
-    $$t_j^u \ge t_i^u + T_{ij}^{\text{flg}} + T_j^{\text{hov}} - \mathbb{M} (1 - x_{ij}^u), \quad \forall i \in \mathcal{V}, \; \forall j \in \mathcal{S}_a, \; i \ne j, \; \forall u \in \mathcal{D} \quad (A.7a)$$
-    $$t_j^u \le t_i^u + T_{ij}^{\text{flg}} + T_j^{\text{hov}} + \mathbb{M} (1 - x_{ij}^u), \quad \forall i \in \mathcal{V}, \; \forall j \in \mathcal{S}_a, \; i \ne j, \; \forall u \in \mathcal{D} \quad (A.7b)$$
+    $$t_j^u \ge t_i^u + T_{ij}^{\text{flg}} + T_j^{\text{hov}} - \mathbb{M} (1 - x_{ij}^u), \quad \forall i \in \mathcal{V}, \; \forall j \in \mathcal{S}_a, \; i \ne j, \; \forall u \in \mathcal{D} \quad (A.5a)$$
+    $$t_j^u \le t_i^u + T_{ij}^{\text{flg}} + T_j^{\text{hov}} + \mathbb{M} (1 - x_{ij}^u), \quad \forall i \in \mathcal{V}, \; \forall j \in \mathcal{S}_a, \; i \ne j, \; \forall u \in \mathcal{D} \quad (A.5b)$$
 
-    _(với $t_0^u = 0$ là thời điểm xuất phát tại trạm)_.
+    _(với $t_0^u = 0$ là thời điểm xuất phát tại trạm)_. Vì $T_{ij}^{\text{flg}} + T_j^{\text{hov}} > 0$, mốc thời gian tăng ngặt dọc mỗi cung nên (A.5a) đã loại mọi chu trình con không đi qua trạm; không cần thêm ràng buộc khử chu trình con.
 
 - **Mốc thời gian bằng $0$ nếu UAV không ghé nút:**
-    $$t_i^u \le \mathbb{M} \sum_{j \in \mathcal{V}, j \ne i} x_{ji}^u, \quad \forall i \in \mathcal{S}_a, \; \forall u \in \mathcal{D} \quad (A.8)$$
+    $$t_i^u \le \mathbb{M} \sum_{j \in \mathcal{V}, j \ne i} x_{ji}^u, \quad \forall i \in \mathcal{S}_a, \; \forall u \in \mathcal{D} \quad (A.6)$$
 
 - **Thời điểm UAV quay về trạm sạc:**
-    $$t_{\text{end}}^u \ge t_i^u + T_{i0}^{\text{flg}} - \mathbb{M} (1 - x_{i0}^u), \quad \forall i \in \mathcal{S}_a, \; \forall u \in \mathcal{D} \quad (A.9)$$
-    $$t_{\text{end}} \ge t_{\text{end}}^u, \quad \forall u \in \mathcal{D} \quad (A.10)$$
+    $$t_{\text{end}}^u \ge t_i^u + T_{i0}^{\text{flg}} - \mathbb{M} (1 - x_{i0}^u), \quad \forall i \in \mathcal{S}_a, \; \forall u \in \mathcal{D} \quad (A.7)$$
+    $$t_{\text{end}} \ge t_{\text{end}}^u, \quad \forall u \in \mathcal{D} \quad (A.8)$$
 
 #### 2.6.7 Ràng buộc năng lượng (Energy Constraints)
 
 - **Dung lượng pin của từng UAV:** Tổng năng lượng bay (kể cả chặng về trạm), lơ lửng và truyền thông của UAV $u$ không được vượt quá dung lượng pin danh định $E_{\text{battery}}^{\text{UAV}}$. Ràng buộc này tính trên toàn bộ lộ trình nên tương đương với việc kiểm tra (17e) ở từng bước:
-    $$\sum_{i \in \mathcal{V}} \sum_{j \in \mathcal{V}, j \ne i} x_{ij}^u E_{ij}^{\text{flg}} + \sum_{i \in \mathcal{S}_a} \left( \sum_{j \in \mathcal{V}, j \ne i} x_{ji}^u \right) (E_i^{\text{hov}} + E_i^{\text{com}}) \le E_{\text{battery}}^{\text{UAV}}, \quad \forall u \in \mathcal{D} \quad (A.11)$$
+    $$\sum_{i \in \mathcal{V}} \sum_{j \in \mathcal{V}, j \ne i} x_{ij}^u E_{ij}^{\text{flg}} + \sum_{i \in \mathcal{S}_a} \left( \sum_{j \in \mathcal{V}, j \ne i} x_{ji}^u \right) (E_i^{\text{hov}} + E_i^{\text{com}}) \le E_{\text{battery}}^{\text{UAV}}, \quad \forall u \in \mathcal{D} \quad (A.9)$$
 
 - **Dung lượng pin của thiết bị IoT:** đã xử lý bằng bước lọc $\mathcal{S}_a$ ở 2.6.2.
 
 - **Miền giá trị biến:**
-    $$x_{ij}^u \in \{0, 1\}, \quad \forall i, j \in \mathcal{V}, \; i \ne j, \; \forall u \in \mathcal{D} \quad (A.12)$$
-    $$t_i^u \ge 0, \quad t_{\text{end}}^u \ge 0, \quad t_{\text{end}} \ge 0, \quad q_i \ge 0 \quad (A.13)$$
+    $$x_{ij}^u \in \{0, 1\}, \quad \forall i, j \in \mathcal{V}, \; i \ne j, \; \forall u \in \mathcal{D} \quad (A.10)$$
+    $$t_i^u \ge 0, \quad t_{\text{end}}^u \ge 0, \quad t_{\text{end}} \ge 0 \quad (A.11)$$
 
 ### 2.7 Tham số mô phỏng
 
@@ -406,17 +399,43 @@ Tham số mô phỏng [1, Table 2]:
 
 ## 3. Đề xuất giải pháp
 
-Sử dụng [DEAP](https://deap.readthedocs.io/en/master/) làm framework chính để lập trình giải quyết bài toán.
+Sử dụng [DEAP](https://deap.readthedocs.io/en/master/) làm framework chính để lập trình giải quyết bài toán. Do đó trong trình bày lý thuyết của giải pháp cần bám sát cách mà framework thực sự triển khai.
 
-### Giải pháp baseline
+### 3.1 Giải pháp baseline
 
-#### GA
+#### a. GA
 
-TODO: Xác định các thành phần cơ bản dựa trên khung của GA cho bài toán
+GA giải bài toán **một vòng** trên tập nút còn sống $\mathcal{S}_a$ ($n = |\mathcal{S}_a|$). Cài đặt ở `src/uavaoi/ga.py`, các thành phần ánh xạ trực tiếp sang API của DEAP:
 
-### Giải pháp khác
+| Thành phần          | Lựa chọn                                                                                         | DEAP                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Fitness             | $\overline{X}$ theo (16), cực tiểu hóa                                                           | `creator.create("FitnessMin", base.Fitness, weights=(-1.0,))`             |
+| Cá thể              | hoán vị của $\mathcal{S}_a$                                                                      | `creator.Individual(list)`, `random.sample` + `tools.initIterate`         |
+| Quần thể            | 60 cá thể khởi tạo ngẫu nhiên (bằng popSize của CSA [1, Alg. 1])                                  | `tools.initRepeat`                                                        |
+| Đánh giá            | giải mã hoán vị, xem bên dưới                                                                    | `toolbox.evaluate` trả về `(X̄,)`                                          |
+| Lai ghép            | Order crossover (OX), $p_c = 0.8$                                                                 | `tools.cxOrdered`                                                         |
+| Đột biến            | đảo đoạn (inversion), $p_m = 0.2$                                                                 | `tools.mutInversion`                                                      |
+| Chọn lọc            | tournament, kích thước 3                                                                         | `tools.selTournament(tournsize=3)`                                        |
+| Thuật toán          | GA thế hệ (generational), 1000 thế hệ (bằng maxIt của [1]); lưu lời giải tốt nhất từng gặp        | `algorithms.eaSimple` + `tools.HallOfFame(1)`                             |
+| Ghi log             | mỗi thế hệ: min, avg, std của $\overline{X}$ trong quần thể                                       | `tools.Statistics` + `tools.Logbook`                                      |
 
-#### Đóng góp: phép chia cân bằng thay cho phép chia tham lam
+Giải thích các lựa chọn:
+
+- **Fitness.** $\overline{X}$ được dùng trực tiếp làm fitness với trọng số $-1$; $K$ không tham gia fitness (đúng với (17a)). Vì fitness cực tiểu hóa nên không dùng chọn lọc quay số (`selRoulette` của DEAP chỉ đúng cho bài toán cực đại với fitness dương); tournament chỉ so sánh thứ tự nên không bị ảnh hưởng.
+- **Biểu diễn.** Cá thể là một hoán vị, cùng kiểu với ví dụ TSP của DEAP và với antibody của CSA [1]. Hoán vị chỉ mã hóa thứ tự; cách chia thành các lộ trình (từ đó có $K$) do phép chia quyết định khi giải mã. Do `cxOrdered` dùng giá trị gen làm chỉ số mảng, cá thể là hoán vị của $0..n-1$, gen $g$ ứng với nút $g+1$ (nút $0$ là trạm).
+- **Lai ghép OX** giữ một đoạn liên tiếp của cha và thứ tự tương đối của các nút còn lại theo mẹ. Phép chia cắt hoán vị thành các đoạn liên tiếp nên đoạn con được bảo toàn có thể giữ nguyên cả một lộ trình tốt.
+- **Đột biến đảo đoạn** đảo ngược thứ tự giữa hai vị trí ngẫu nhiên, tương đương một bước 2-opt; đây cũng là phép "reverse mutation" của CSA [1].
+- **`eaSimple`** thay toàn bộ quần thể mỗi thế hệ (không giữ cá thể ưu tú); `HallOfFame(1)` lưu lời giải tốt nhất từng gặp và đây là lời giải được báo cáo.
+
+**Giải mã (hàm đánh giá).** Mỗi cá thể được đánh giá qua chuỗi:
+
+$$\text{hoán vị } \pi \;\xrightarrow{\text{phép chia}}\; \{\text{lộ trình}_1, \dots, \text{lộ trình}_K\} \;\xrightarrow{(15)}\; T_i, \; t_{\text{end}} \;\xrightarrow{(16)}\; \overline{X}$$
+
+Phép chia là chỗ duy nhất khác nhau giữa baseline và đóng góp: **chia tham lam** của [1] (2.6.1) hoặc **chia cân bằng** (mục dưới). Phần còn lại của GA giữ nguyên, nên mọi khác biệt về kết quả đến từ phép chia.
+
+**Ràng buộc khả thi chung.** Cả hai phép chia dùng cùng một tiêu chí: năng lượng toàn lộ trình $0 \to \dots \to 0$ (bay, lơ lửng, truyền thông) không vượt $E_{\text{battery}}^{\text{UAV}}$, tức (A.9). Đây là (17e) đã bổ sung $E^{\text{hov}}$ như ghi chú ở 2.3.1. Năng lượng của mọi đoạn $\pi_{i+1..j}$ được tính một lần dưới dạng ma trận $E[i,j]$ bằng tổng tiền tố, rồi dùng chung cho cả hai phép chia.
+
+##### Đóng góp: phép chia cân bằng thay cho phép chia tham lam
 
 Giữ nguyên mục tiêu chọn $K$ của [1] (dùng ít UAV nhất cho một hoán vị), chỉ thay cách chia hoán vị thành các lộ trình. Phép chia là bài toán con bên trong hàm đánh giá, và $\overline{X}$ không tham gia bài toán con này.
 
@@ -431,15 +450,123 @@ Với hoán vị $\pi$ gồm $n$ nút, chỉ xét cách chia thành các đoạn
 
 Cài đặt bằng quy hoạch động trên các đoạn liên tiếp:
 $$F[k][j] = \max_{\substack{i < j \\ E(i+1..j) \le E_{\text{battery}}^{\text{UAV}}}} \min\big( F[k-1][i], \; E(i+1..j) \big)$$
-với $F[0][0] = +\infty$, các trạng thái không đạt được bằng $-\infty$, và đáp án là $F[K^*][n]$ (truy vết để lấy các điểm cắt). $E(i+1..j)$ là năng lượng lộ trình $0 \to \pi_{i+1} \to \dots \to \pi_j \to 0$, tính trong $O(1)$ bằng tổng tiền tố (năng lượng bay giữa các nút liên tiếp, năng lượng lơ lửng và truyền thông) cộng hai chặng ra/về trạm. Độ phức tạp $O(K^* n^2)$ cho mỗi lần đánh giá; vì được gọi trong mọi lần đánh giá nên cần vector hóa (numpy) hoặc numba.
+với $F[0][0] = +\infty$, các trạng thái không đạt được bằng $-\infty$, và đáp án là $F[K^*][n]$ (truy vết để lấy các điểm cắt). $E(i+1..j)$ là năng lượng lộ trình $0 \to \pi_{i+1} \to \dots \to \pi_j \to 0$, tính trong $O(1)$ bằng tổng tiền tố (năng lượng bay giữa các nút liên tiếp, năng lượng lơ lửng và truyền thông) cộng hai chặng ra/về trạm. Độ phức tạp $O(K^* n^2)$ cho mỗi lần đánh giá; vì được gọi trong mọi lần đánh giá nên được vector hóa bằng numpy: mỗi tầng $k$ là một phép $\min$/$\max$ trên ma trận $(n+1) \times (n+1)$ (`src/uavaoi/split.py`).
 
-Thí nghiệm so sánh với [1]: cùng thuật toán tìm kiếm, cùng cách biểu diễn hoán vị, chỉ khác bộ chia; đo $\overline{X}$, $K$ và độ chênh lệch năng lượng giữa các UAV.
+#### b. MIP
 
-TODO: Một số hướng khác mở ra từ [1]
+TODO: Giải mô hình VRP (A.1)–(A.11) bằng solver MIP mã nguồn mở. Ứng viên: PuLP + HiGHS/CBC hoặc OR-Tools; chọn sau khi tham khảo cách cài VRP có ràng buộc thời gian trên GitHub. Code đặt ở `src/uavaoi/mip.py`.
+
+- $K$ cố định trong mô hình, nên giải lần lượt cho từng $K$: $K^*$ mà GA tìm được và các giá trị lân cận.
+- Hàm mục tiêu (A.1) và $t_{\text{end}}$ đã tuyến tính.
+- Chỉ giải được với $M$ nhỏ (khoảng $\le 15$), có giới hạn thời gian. Ghi lại nghiệm tối ưu, hoặc nghiệm tốt nhất kèm cận dưới (gap).
+
+### 3.2 Giải pháp khác: NSGA-II cho $(\overline{X}, K)$
+
+[1] đặt mục tiêu tối thiểu $\overline{X}$ với số UAV tối thiểu, nhưng không tối ưu $K$. Thí nghiệm 1 cho thấy chỉ số $\overline{X} \times K$ gần như hòa giữa hai phép chia. Mặt Pareto $(\overline{X}, K)$ cho thấy trực tiếp đánh đổi giữa hai đại lượng này.
+
+TODO: Thiết kế và cài NSGA-II (DEAP) ở `src/uavaoi/nsga2.py`:
+
+- **Cá thể:** hoán vị cùng một gen số nguyên $K$. Nếu $K < K^*$ của hoán vị thì sửa thành $K^*$.
+- **Giải mã:** phép chia cân bằng thành đúng $K$ đoạn. Bài toán con vẫn là max-min năng lượng, $\overline{X}$ không tham gia; chỉ có $K$ do cá thể quyết định. Cần thêm tham số $K$ cho `balanced_split`.
+- **Mục tiêu:** cực tiểu cả $\overline{X}$ và $K$, `weights=(-1.0, -1.0)`.
+- **Toán tử:** OX và đảo đoạn cho phần hoán vị, đột biến $\pm 1$ cho $K$. Chọn lọc `tools.selNSGA2`, thuật toán `algorithms.eaMuPlusLambda`.
 
 ## 4. Các thí nghiệm
 
-TODO
+TODO (chung):
+
+- Thêm topology lấy từ benchmark Solomon (tọa độ co giãn về vùng 1000 × 1000 m) bên cạnh topology ngẫu nhiên, để có dữ liệu benchmark đã công bố.
+- Chép ảnh kết quả sang thư mục được commit (`results/` đang bị gitignore nên ảnh không đi theo repo).
+
+### 4.1 Thí nghiệm 1: phép chia tham lam vs phép chia cân bằng
+
+**Mục đích.** Đo ảnh hưởng của phép chia cân bằng (mục 3) lên $\overline{X}$ và $K$ so với phép chia tham lam của [1], khi dùng cùng một bộ tìm kiếm GA.
+
+**Sinh dữ liệu** (`src/uavaoi/instance.py`, hàm `make_instance`). Mỗi bộ dữ liệu là một bài toán một vòng gồm:
+
+- **Topology:** $M$ thiết bị IoT có tọa độ $(x_i, y_i)$ lấy ngẫu nhiên đều, độc lập trong vùng $[0, 1000] \times [0, 1000]$ m. Trạm (nút $0$) đặt tại $(0, 0)$. Khoảng cách giữa các nút là khoảng cách Euclid theo phương ngang.
+- **Kích thước gói:** mỗi thiết bị nhận một $L_{P,i}$ lấy ngẫu nhiên đều từ $\{16, 32, 64\}$ byte [1, mục 4].
+- **Thời gian mã hóa mỗi byte:** $\tau$ của ESP32 theo phương pháp mã hóa [1, Table 3]; với NoEnc, $\tau = 0$.
+- **Các tham số còn lại** lấy theo mục 2.7. Từ đó tính trước $T_i^{\text{hov}}$ theo (7)–(9) và năng lượng phục vụ $E_i^{\text{hov}} + E_i^{\text{com}}$ theo (6), (10) cho từng nút.
+- **Tất cả nút đều còn sống** ($\mathcal{S}_a = \mathcal{S}$), vì đây là bài toán một vòng.
+- **Tái lập:** bộ dữ liệu thứ $t$ ($t = 0, \dots, 14$) với $M$ thiết bị được sinh bằng `numpy.random.default_rng` với seed $1000M + t$. Vì seed không phụ thuộc phương pháp mã hóa, cùng $(M, t)$ cho cùng tọa độ và cùng kích thước gói ở cả 4 phương pháp; chỉ $\tau$ khác nhau. Các giá trị $M$ khác nhau cho các topology độc lập với nhau.
+
+**Thiết lập.**
+
+- Bài toán một vòng, thiết bị ESP32, 4 phương pháp mã hóa (CP-ABE-BSW, KB-ABE-GPSW, KB-ABE-YCT, NoEnc), $M \in \{40, 60, 80, 100, 120\}$.
+- 15 topology ngẫu nhiên cho mỗi giá trị $M$ (ít hơn 30 topology của [1] để rút ngắn thời gian chạy), dùng chung cho 4 phương pháp mã hóa. Tổng cộng $5 \times 4 \times 15 = 300$ ô.
+- Ghép cặp: trong mỗi ô, hai lượt GA dùng chung bộ dữ liệu và chung seed của GA ($100000M + 1000 \cdot \text{chỉ số phương pháp} + t$); chỉ khác phép chia. Tham số GA theo mục 3.1a (quần thể 60, 1000 thế hệ).
+- Thêm một cấu hình đối chứng (*resplit*): lấy hoán vị tốt nhất của GA + chia tham lam rồi chia lại bằng phép chia cân bằng, không tìm kiếm lại. Cấu hình này tách tác dụng của riêng phép chia khỏi tác dụng của quá trình tìm kiếm.
+- Lệnh chạy: `python experiments/exp1_split.py --topologies 15`. Kết quả ở `results/exp1_split/` (runs.csv, summary.csv, convergence.csv, aoi_vs_M.png).
+
+**Kết quả.** Trung bình trên 15 topology; "giảm" là mức giảm $\overline{X}$ trung bình theo cặp của GA + chia cân bằng so với GA + chia tham lam; "thắng" là số cặp có $\overline{X}$ nhỏ hơn; "p" là p-value của kiểm định hạng có dấu Wilcoxon theo cặp, hai phía, trên 15 cặp $\overline{X}$ (giả thuyết $H_0$: hai phép chia cho $\overline{X}$ như nhau).
+
+| Phương pháp | $M$ | $\overline{X}$ tham lam (s) | $\overline{X}$ cân bằng (s) | Giảm | Thắng | p (Wilcoxon) | $K$ tham lam | $K$ cân bằng | $t_{\text{end}}$ tham lam (s) | $t_{\text{end}}$ cân bằng (s) |
+| ----------- | --- | --------------------------- | --------------------------- | ----- | ----- | ------------ | ------------ | ------------ | ----------------------------- | ----------------------------- |
+| CP-ABE-BSW  | 40  | 202.5 ± 9.0                 | 174.2 ± 5.5                 | 13.8% | 15/15 | 6.1e-05      | 4.20         | 5.00         | 522.0                         | 445.0                         |
+| CP-ABE-BSW  | 60  | 207.6 ± 6.4                 | 190.8 ± 8.3                 | 8.1%  | 14/15 | 1.2e-04      | 6.20         | 6.60         | 536.3                         | 484.3                         |
+| CP-ABE-BSW  | 80  | 214.9 ± 6.7                 | 198.0 ± 5.5                 | 7.8%  | 15/15 | 6.1e-05      | 8.20         | 8.67         | 547.7                         | 497.4                         |
+| CP-ABE-BSW  | 100 | 218.9 ± 3.5                 | 207.2 ± 6.3                 | 5.3%  | 15/15 | 6.1e-05      | 10.00        | 10.53        | 551.3                         | 512.5                         |
+| CP-ABE-BSW  | 120 | 222.5 ± 5.8                 | 213.5 ± 4.9                 | 4.0%  | 15/15 | 6.1e-05      | 12.33        | 12.73        | 551.2                         | 521.1                         |
+| KB-ABE-GPSW | 40  | 192.3 ± 9.5                 | 165.4 ± 7.3                 | 13.8% | 15/15 | 6.1e-05      | 3.27         | 3.93         | 504.0                         | 416.7                         |
+| KB-ABE-GPSW | 60  | 201.0 ± 7.1                 | 179.1 ± 8.2                 | 10.8% | 15/15 | 6.1e-05      | 4.73         | 5.07         | 516.7                         | 453.3                         |
+| KB-ABE-GPSW | 80  | 208.6 ± 4.2                 | 189.4 ± 5.7                 | 9.2%  | 15/15 | 6.1e-05      | 6.27         | 6.53         | 529.9                         | 473.8                         |
+| KB-ABE-GPSW | 100 | 213.8 ± 5.4                 | 202.8 ± 4.0                 | 5.1%  | 14/15 | 1.8e-04      | 7.53         | 8.00         | 543.0                         | 497.5                         |
+| KB-ABE-GPSW | 120 | 219.9 ± 3.5                 | 208.4 ± 5.2                 | 5.2%  | 14/15 | 3.1e-04      | 9.13         | 9.53         | 542.4                         | 504.6                         |
+| KB-ABE-YCT  | 40  | 190.9 ± 7.9                 | 165.6 ± 7.9                 | 13.1% | 15/15 | 6.1e-05      | 3.07         | 3.53         | 498.3                         | 418.4                         |
+| KB-ABE-YCT  | 60  | 200.7 ± 8.8                 | 177.4 ± 7.3                 | 11.6% | 15/15 | 6.1e-05      | 4.80         | 5.00         | 513.8                         | 451.1                         |
+| KB-ABE-YCT  | 80  | 208.6 ± 5.1                 | 189.5 ± 5.9                 | 9.2%  | 15/15 | 6.1e-05      | 6.00         | 6.20         | 529.9                         | 471.3                         |
+| KB-ABE-YCT  | 100 | 212.8 ± 7.6                 | 199.0 ± 4.1                 | 6.4%  | 15/15 | 6.1e-05      | 7.20         | 7.87         | 538.6                         | 489.0                         |
+| KB-ABE-YCT  | 120 | 219.5 ± 5.6                 | 207.7 ± 6.6                 | 5.3%  | 13/15 | 3.1e-04      | 9.07         | 9.20         | 544.5                         | 501.8                         |
+| NoEnc       | 40  | 169.8 ± 14.9                | 144.3 ± 6.3                 | 14.5% | 14/15 | 1.8e-04      | 2.33         | 3.00         | 471.2                         | 377.6                         |
+| NoEnc       | 60  | 177.8 ± 6.3                 | 161.1 ± 5.0                 | 9.3%  | 15/15 | 6.1e-05      | 3.53         | 4.00         | 497.2                         | 422.8                         |
+| NoEnc       | 80  | 189.3 ± 6.3                 | 174.8 ± 7.2                 | 7.6%  | 15/15 | 6.1e-05      | 4.33         | 5.00         | 520.4                         | 451.0                         |
+| NoEnc       | 100 | 194.7 ± 7.9                 | 186.0 ± 5.2                 | 4.4%  | 12/15 | 2.6e-03      | 5.47         | 6.00         | 519.2                         | 464.6                         |
+| NoEnc       | 120 | 206.6 ± 5.1                 | 197.3 ± 5.4                 | 4.4%  | 12/15 | 8.5e-04      | 6.53         | 7.00         | 533.7                         | 488.5                         |
+
+![X̄ theo M](../results/exp1_split/aoi_vs_M.png)
+
+**Nhận xét.**
+
+- **$\overline{X}$.** GA + chia cân bằng có $\overline{X}$ nhỏ hơn ở 288/300 cặp, giảm 4–14,5%. Mức giảm lớn nhất ở $M = 40$ và nhỏ dần khi $M$ tăng. $t_{\text{end}}$ giảm 30–94 s: các lộ trình đều hơn nên UAV về trạm cuối cùng về sớm hơn.
+- **Kiểm định Wilcoxon.** Cả 20 ô đều có $p < 0{,}05$; p nhỏ nhất là $6{,}1 \times 10^{-5}$, mức nhỏ nhất có thể đạt được với 15 cặp khi phép chia cân bằng thắng cả 15. Nếu hiệu chỉnh Bonferroni cho 20 phép kiểm định (ngưỡng $0{,}05 / 20 = 0{,}0025$), 19/20 ô vẫn có ý nghĩa; ô duy nhất không đạt là NoEnc, $M = 100$ ($p = 2{,}6 \times 10^{-3}$, thắng 12/15). Gộp cả 300 cặp: $p = 5{,}2 \times 10^{-50}$.
+- **$K$ không giữ nguyên.** Với một hoán vị cho trước, hai phép chia cho cùng $K$. Nhưng GA + chia cân bằng hội tụ về những hoán vị khác, có $K$ trung bình lớn hơn 0,13–0,8 UAV. Để tách phần lợi do dùng thêm UAV: xét riêng 145 cặp có cùng $K$, phép chia cân bằng vẫn thắng 140 cặp, $\overline{X}$ giảm trung bình 8,8%. Vậy phần lớn lợi ích đến từ việc chia đều, không chỉ từ việc dùng thêm UAV.
+- **Chỉ số $\overline{X} \times K$** gần như hòa: phép chia cân bằng tốt hơn ở 151/300 cặp, trung bình kém hơn 1,0%. Theo chỉ số kết hợp này, phép chia cân bằng không cải thiện rõ.
+- **Đối chứng *resplit*** không tốt hơn phép chia tham lam ở cặp nào: kém hơn ở 174 cặp, và bằng đúng ở 126 cặp còn lại (phép chia cân bằng trả về đúng cách chia của tham lam). Theo từng ô, $\overline{X}$ tăng trung bình 1,2–23,6%. Chia cân bằng lại một hoán vị vốn được tối ưu cho phép chia tham lam thì không có lợi. Lợi ích chỉ xuất hiện khi GA tìm kiếm cùng với phép chia cân bằng, tức là tìm được các hoán vị hợp với phép chia đó.
+- **Hội tụ.** Trong 100 thế hệ cuối, $\overline{X}$ tốt nhất vẫn giảm thêm khoảng 0,35% với phép chia tham lam và 0,39% với phép chia cân bằng. GA chưa hội tụ hẳn, nhưng mức còn lại tương đương ở hai cấu hình, nên so sánh vẫn công bằng. Thời gian một lượt GA trung bình là 29 s (tham lam) và 43 s (cân bằng).
+
+### 4.2 Thí nghiệm 2: MIP vs GA
+
+TODO:
+
+- Lưới: $M \in \{6, 8, 10, 12, 15\}$, khoảng 10 topology mỗi $M$, ESP32, CP-ABE-BSW và NoEnc.
+- Đo gap $\overline{X}$ của GA (chia tham lam và chia cân bằng) so với nghiệm MIP ở cùng $K$, và thời gian giải của MIP theo $M$ (khả năng mở rộng).
+
+### 4.3 Thí nghiệm 3: NSGA-II
+
+TODO:
+
+- Vẽ mặt Pareto $(\overline{X}, K)$ cho từng $(M, \text{phương pháp})$; đặt các lời giải của GA đơn mục tiêu (tham lam, cân bằng) lên cùng hình.
+- Tính hypervolume; trả lời câu hỏi thêm một UAV thì $\overline{X}$ giảm được bao nhiêu.
+
+### 4.4 Thí nghiệm 4: thiết bị RE-Mote
+
+TODO: Lặp lại Thí nghiệm 1 với RE-Mote (tương ứng [1, Fig. 3]).
+
+### 4.5 Thí nghiệm 5: mô phỏng nhiều vòng
+
+TODO:
+
+- $M = 100$, 100 vòng, ESP32 và RE-Mote (tương ứng [1, Fig. 4–6]). Đo $\overline{X}$, $K$ theo vòng và số nút cạn năng lượng.
+- Cài `src/uavaoi/simulation.py`; chọn giá trị $P_{\text{proc}}$ kèm nguồn trích dẫn (không có trong [1], xem 2.3.2).
+- Lưu kết quả sau mỗi vòng để chạy tiếp được khi bị ngắt. Khối lượng tính toán lớn: có thể giảm số thế hệ của GA, hoặc chỉ báo cáo các vòng 40, 60, 80, 100 như [1].
+
+### 4.6 Thí nghiệm 6: độ nhạy
+
+TODO:
+
+- Tham số GA: kích thước quần thể, số thế hệ, $p_c$, $p_m$, toán tử (OX vs PMX, đảo đoạn vs `mutShuffleIndexes`); vẽ đường hội tụ.
+- Tham số mô hình: $E_{\text{battery}}^{\text{UAV}}$, kích thước gói.
 
 ## Tài liệu tham khảo
 
