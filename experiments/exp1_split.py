@@ -174,6 +174,8 @@ def main() -> None:
     ap.add_argument("--ngen", type=int, default=1000)
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--ms", type=int, nargs="+", default=list(MS), help="chỉ chạy các M này")
+    ap.add_argument("--methods", nargs="+", default=list(P.METHODS), choices=list(P.METHODS),
+                    help="chỉ chạy các phương pháp mã hóa này")
     ap.add_argument("--configs", nargs="+", default=list(CONFIGS), choices=list(CONFIGS),
                     help="chỉ chạy các cấu hình này; tổng hợp khi đủ mọi cấu hình")
     ap.add_argument("--quick", action="store_true", help="2 topology, ngen 20")
@@ -186,12 +188,12 @@ def main() -> None:
 
     # chỉ lấy topology < --topologies, để giảm số topology giữa chừng không làm lẫn kết quả
     rows = [r for r in read_runs(runs_csv, args.ngen)
-            if r["topo"] < args.topologies and r["M"] in args.ms]
+            if r["topo"] < args.topologies and r["M"] in args.ms and r["method"] in args.methods]
     done = {(r["M"], r["method"], r["topo"], r["config"]) for r in rows}
     tasks = [(M, method, topo, args.ngen, todo)
-             for M in args.ms for method in P.METHODS for topo in range(args.topologies)
+             for M in args.ms for method in args.methods for topo in range(args.topologies)
              if (todo := tuple(c for c in args.configs if (M, method, topo, c) not in done))]
-    total = len(args.ms) * len(P.METHODS) * args.topologies
+    total = len(args.ms) * len(args.methods) * args.topologies
     print(f"còn {len(tasks)}/{total} ô chưa đủ cấu hình trong {runs_csv}", flush=True)
     with ProcessPoolExecutor(args.workers) as ex:
         futures = [ex.submit(run_cell, t) for t in tasks]
@@ -204,7 +206,7 @@ def main() -> None:
             rows += r
             print(f"{i}/{total}", flush=True)
 
-    if set(args.configs) == set(CONFIGS):
+    if set(args.configs) == set(CONFIGS):  # có thể chỉ một phần M, phương pháp
         summary = summarize(rows)
         write_csv(out / "summary.csv", summary)
         plot(summary, out / "aoi_K_vs_M.png")
