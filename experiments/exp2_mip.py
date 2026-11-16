@@ -1,16 +1,16 @@
-"""Thí nghiệm 2: GA (hai phép chia) so với nghiệm tối ưu của MIP ở M nhỏ.
+"""Thí nghiệm 2: GA (ba phép chia) so với nghiệm tối ưu của MIP ở M nhỏ.
 
 Lưới: pin UAV x M x phương pháp mã hóa (ESP32) x topology. Pin 100 kJ là tham số của
-bài báo, ở M nhỏ luôn cho K = 1 nên hai phép chia trùng nhau; pin 40 kJ ép K >= 2. Mỗi ô chạy GA + chia tham lam và
-GA + chia cân bằng (cùng topology, cùng seed GA), rồi giải MIP với K bằng K của từng
-lời giải GA. Gap của GA tính so với MIP ở cùng K, chỉ trên các lần MIP chứng minh
-được tối ưu.
+bài báo, ở M nhỏ hầu như luôn cho K = 1 nên các phép chia trùng nhau; pin 40 kJ ép K >= 2.
+Mỗi ô chạy GA với phép chia tham lam, cân bằng năng lượng và tối ưu X̄ (cùng topology,
+cùng seed GA), rồi giải MIP với K bằng K của từng lời giải GA. Gap của GA tính so với MIP
+ở cùng K, chỉ trên các lần MIP chứng minh được tối ưu.
 
     python experiments/exp2_mip.py --quick      # chạy thử, ghi vào results/exp2_mip_quick/
     python experiments/exp2_mip.py              # đầy đủ, 10 topology
 
 Kết quả: results/exp2_mip/{runs.csv, summary.csv, gap_time.png}. Mỗi ô chạy xong được
-ghi nối vào runs.csv ngay; chạy lại sẽ bỏ qua các ô đã có (cùng ngen).
+ghi nối vào runs.csv ngay; chạy lại chỉ chạy các phép chia và các K chưa có (cùng ngen).
 Xem notes/Summary.md, mục 4.2.
 """
 
@@ -38,25 +38,29 @@ DEVICE = "ESP32"
 E_BATS_KJ = (100, 40)
 MS = (5, 6, 7, 8)
 METHODS = ("CP-ABE-BSW", "NoEnc")
-SPLITS = ("greedy", "balanced")
+SPLITS = ("greedy", "balanced", "aoi")
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 INT_COLS = ("e_bat_kj", "M", "topo", "ngen", "K_cap", "K", "optimal")
 FLOAT_COLS = ("aoi", "lower_bound", "gap", "time")
-COLORS = {"greedy": "#2a78d6", "balanced": "#eb6834"}
-LABELS = {"greedy": "GA + chia tham lam", "balanced": "GA + chia cân bằng"}
+COLORS = {"greedy": "#2a78d6", "balanced": "#eb6834", "aoi": "#eda100"}
+LABELS = {"greedy": "GA + chia tham lam", "balanced": "GA + chia cân bằng",
+          "aoi": "GA + chia tối ưu X̄"}
+
+Task = tuple[int, int, str, int, int, float, tuple[str, ...], frozenset[int]]
 
 
-def run_cell(task: tuple[int, int, str, int, int, float]) -> list[Row]:
-    e_bat_kj, M, method, topo, ngen, time_limit = task
+def run_cell(task: Task) -> list[Row]:
+    """Chạy GA cho các phép chia trong task, rồi MIP cho các K mới (chưa có trong solved)."""
+    e_bat_kj, M, method, topo, ngen, time_limit, splits, solved = task
     inst = make_instance(M, P.TAU[DEVICE][method], seed=1000 * M + topo, e_bat=e_bat_kj * 1e3)
     ga_seed = 100_000 * M + 1000 * P.METHODS.index(method) + topo  # như thí nghiệm 1
     base: Row = dict(e_bat_kj=e_bat_kj, M=M, method=method, topo=topo, ngen=ngen)
     rows: list[Row] = []
-    for split in SPLITS:
-        _, res, _, elapsed = run_ga(inst, split, seed=ga_seed, ngen=ngen)
+    for split in splits:
+        _, res, _, elapsed = run_ga(inst, split, seed=ga_seed, ngen=ngen, objective="aoi")  # Legacy, Summary §5
         rows.append(base | dict(solver=split, K_cap=res.K, aoi=res.aoi, K=res.K, optimal=0,
                                 lower_bound=np.nan, gap=np.nan, time=elapsed))
-    for K in sorted({r["K"] for r in rows}):
+    for K in sorted({r["K"] for r in rows} - solved):
         sol = solve_mip(inst, K, time_limit=time_limit)
         res = sol.result
         rows.append(base | dict(solver="mip", K_cap=K, aoi=res.aoi if res else np.nan,
@@ -138,7 +142,7 @@ def plot(summary: list[Row], path: Path) -> None:
         ss = [s for s in summary if s["e_bat_kj"] == e_bat_kj and s["method"] == method]
         Ms = [s["M"] for s in ss]
         ax = axes[0, col]
-        for split, marker in zip(SPLITS, "os"):
+        for split, marker in zip(SPLITS, "os^"):
             ax.plot(Ms, [s[f"gap_mean_{split}"] for s in ss], color=COLORS[split], lw=2,
                     marker=marker, ms=6, mec="white", mew=1.5, label=LABELS[split])
         ax.set_title(f"{method}, pin {e_bat_kj} kJ", fontsize=10)
@@ -156,7 +160,7 @@ def plot(summary: list[Row], path: Path) -> None:
     axes[1, 0].set_ylabel("Thời gian giải MIP (s)")
     # stub của matplotlib chưa annotate *args/**kwargs của legend/savefig
     fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper center",  # pyright: ignore[reportUnknownMemberType]
-               ncol=2, frameon=False, fontsize=9)
+               ncol=3, frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.savefig(path, dpi=150)  # pyright: ignore[reportUnknownMemberType]
 
@@ -176,15 +180,24 @@ def main() -> None:
     runs_csv = out / "runs.csv"
 
     rows = [r for r in read_runs(runs_csv, args.ngen) if r["topo"] < args.topologies]
-    done = {(r["e_bat_kj"], r["M"], r["method"], r["topo"]) for r in rows}
-    tasks = [(b, M, method, topo, args.ngen, args.time_limit)
-             for b in E_BATS_KJ for M in MS for method in METHODS for topo in range(args.topologies)
-             if (b, M, method, topo) not in done]
-    total = len(tasks) + len(done)
-    print(f"{len(done)} ô đã có trong {runs_csv}, còn {len(tasks)} ô", flush=True)
+    cells: defaultdict[tuple[int, int, str, int], list[Row]] = defaultdict(list)
+    for r in rows:
+        cells[(r["e_bat_kj"], r["M"], r["method"], r["topo"])].append(r)
+    tasks: list[Task] = []
+    for b in E_BATS_KJ:
+        for M in MS:
+            for method in METHODS:
+                for topo in range(args.topologies):
+                    have = cells[(b, M, method, topo)]
+                    todo = tuple(s for s in SPLITS if all(r["solver"] != s for r in have))
+                    solved = frozenset(r["K_cap"] for r in have if r["solver"] == "mip")
+                    if todo:
+                        tasks.append((b, M, method, topo, args.ngen, args.time_limit, todo, solved))
+    total = len(E_BATS_KJ) * len(MS) * len(METHODS) * args.topologies
+    print(f"còn {len(tasks)}/{total} ô chưa đủ phép chia trong {runs_csv}", flush=True)
     with ProcessPoolExecutor(args.workers) as ex:
         futures = [ex.submit(run_cell, t) for t in tasks]
-        for i, fut in enumerate(as_completed(futures), len(done) + 1):
+        for i, fut in enumerate(as_completed(futures), total - len(tasks) + 1):
             r = fut.result()
             append_csv(runs_csv, r)
             rows += r

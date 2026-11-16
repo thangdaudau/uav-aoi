@@ -1,11 +1,12 @@
 """Chia một hoán vị các nút thành lộ trình cho các UAV.
 
 - Phép chia tham lam của [1]: nhồi đầy pin từng UAV theo (17e) rồi mới mở UAV mới.
-- Phép chia cân bằng (đóng góp của đồ án): giữ K* = số UAV ít nhất, chọn cách chia
-  tối đa năng lượng tiêu thụ nhỏ nhất của một UAV (quy hoạch động).
+- Phép chia cân bằng năng lượng: giữ K* = số UAV ít nhất, chọn cách chia tối đa năng
+  lượng tiêu thụ nhỏ nhất của một UAV (quy hoạch động).
+- Phép chia tối ưu X̄ (đóng góp của đồ án): giữ K*, chọn cách chia có X̄ nhỏ nhất.
 Xem notes/Summary.md, mục 2.6.1 và mục 3.
 
-Cả hai phép chia dùng chung tiêu chí khả thi: năng lượng toàn lộ trình 0 -> ... -> 0
+Mọi phép chia dùng chung tiêu chí khả thi: năng lượng toàn lộ trình 0 -> ... -> 0
 (bay + lơ lửng + truyền thông) không vượt pin UAV, tức (A.9).
 """
 
@@ -20,10 +21,10 @@ from uavaoi.model import FloatArray, IntArray
 Split = Callable[[Instance, IntArray], list[IntArray]]
 
 
-def route_energy_matrix(inst: Instance, perm: IntArray) -> FloatArray:
+def segment_energy(inst: Instance, perm: IntArray) -> FloatArray:
     """E[i, j] = năng lượng lộ trình 0 -> π_{i+1} -> ... -> π_j -> 0, với 0 <= i < j <= n.
 
-    perm: hoán vị các nút (giá trị 1..n). Ô có i >= j hoặc vượt pin gán -inf.
+    perm: hoán vị các nút (giá trị 1..n). Ô có i >= j gán nan; không xét pin.
     """
     n = len(perm)
     d0 = inst.dist[0, perm]  # khoảng cách trạm -> π_k, k = 1..n (chỉ số 0..n-1)
@@ -33,10 +34,16 @@ def route_energy_matrix(inst: Instance, perm: IntArray) -> FloatArray:
     a = d0 - C  # theo hàng i = 0..n-1: d(0, π_{i+1}) - C[i+1]
     b = C + d0  # theo cột j = 1..n: C[j] + d(π_j, 0)
     k = inst.p_flg / P.V
-    E = np.full((n + 1, n + 1), -np.inf)
+    E = np.full((n + 1, n + 1), np.nan)
     E[:n, 1:] = k * (a[:, None] + b[None, :]) + Sv[None, 1:] - Sv[:n, None]
-    E[np.tril_indices(n + 1)] = -np.inf  # i >= j không hợp lệ
-    E[E > inst.e_bat] = -np.inf
+    E[np.tril_indices(n + 1)] = np.nan  # i >= j không hợp lệ
+    return E
+
+
+def route_energy_matrix(inst: Instance, perm: IntArray) -> FloatArray:
+    """Như segment_energy, nhưng ô có i >= j hoặc vượt pin gán -inf."""
+    E = segment_energy(inst, perm)
+    E[np.isnan(E) | (E > inst.e_bat)] = -np.inf
     return E
 
 
@@ -55,6 +62,27 @@ def _greedy_cuts(E: FloatArray, n: int) -> list[int]:
         i += len(feasible) if feasible.all() else int(np.argmin(feasible))
         cuts.append(i)
     return cuts
+
+
+def min_routes(inst: Instance, perm: IntArray) -> int:
+    """K* = số đoạn liên tiếp khả thi pin ít nhất của hoán vị (số đoạn của phép chia tham lam)."""
+    return len(_greedy_cuts(route_energy_matrix(inst, perm), len(perm))) - 1
+
+
+def min_excess(inst: Instance, perm: IntArray, K: int) -> float:
+    """V_K = min tổng phần vượt pin max(0, E_u - pin) trên các cách chia thành đúng K đoạn.
+
+    F[k][j] = min_{i<j} F[k-1][i] + max(0, E[i, j] - pin), F[0][0] = 0. Bằng 0 khi và chỉ
+    khi K >= K*.
+    """
+    n = len(perm)
+    over = np.maximum(segment_energy(inst, perm) - inst.e_bat, 0.0)
+    over[np.isnan(over)] = np.inf
+    f = np.full(n + 1, np.inf)
+    f[0] = 0.0
+    for _ in range(min(K, n)):
+        f = (f[:, None] + over).min(axis=0)
+    return float(f[n])
 
 
 def greedy_split(inst: Instance, perm: IntArray) -> list[IntArray]:
@@ -84,4 +112,96 @@ def balanced_split(inst: Instance, perm: IntArray) -> list[IntArray]:
     return _cuts_to_routes(perm, cuts[::-1])
 
 
-SPLITS: dict[str, Split] = {"greedy": greedy_split, "balanced": balanced_split}
+def route_time_matrices(inst: Instance, perm: IntArray) -> tuple[FloatArray, FloatArray]:
+    """Thời gian của lộ trình 0 -> π_{i+1} -> ... -> π_j -> 0, với 0 <= i < j <= n.
+
+    Trả về (D, S): D[i, j] là thời điểm UAV về trạm, S[i, j] là tổng T_k theo (15) của các
+    nút trên lộ trình (UAV xuất phát lúc t = 0). Ô có i >= j gán nan.
+    """
+    n = len(perm)
+    s0 = inst.dist[0, perm] / P.V + inst.t_hov[perm]  # T của π_{i+1} nếu là nút đầu lộ trình
+    c = np.concatenate([[0.0], inst.dist[perm[:-1], perm[1:]] / P.V + inst.t_hov[perm[1:]]])
+    Pc = np.cumsum(c)  # Pc[m] - Pc[i]: thời gian từ π_{i+1} đến π_{m+1}
+    Q = np.concatenate([[0.0], np.cumsum(Pc)])  # Q[j] = Pc[0] + ... + Pc[j-1]
+    back = inst.dist[perm, 0] / P.V
+    i = np.arange(n)[:, None]
+    j = np.arange(1, n + 1)[None, :]
+    base = (s0 - Pc)[:, None]  # T_m = base_i + Pc[m]
+    D = np.full((n + 1, n + 1), np.nan)
+    S = np.full((n + 1, n + 1), np.nan)
+    D[:n, 1:] = base + (Pc + back)[None, :]
+    S[:n, 1:] = (j - i) * base + Q[None, 1:] - Q[:n, None]
+    D[np.tril_indices(n + 1)] = np.nan
+    S[np.tril_indices(n + 1)] = np.nan
+    return D, S
+
+
+def _max_sum(W: FloatArray, K: int) -> tuple[float, IntArray]:
+    """max tổng W[i, j] trên các cách chia thành đúng K đoạn liên tiếp (W = -inf: cấm)."""
+    n = W.shape[0] - 1
+    g = np.full(n + 1, -np.inf)
+    g[0] = 0.0
+    arg = np.empty((K + 1, n + 1), dtype=np.int64)
+    for k in range(1, K + 1):
+        cand = g[:, None] + W
+        arg[k] = cand.argmax(axis=0)
+        g = cand.max(axis=0)
+    return float(g[n]), arg
+
+
+def aoi_split(inst: Instance, perm: IntArray) -> list[IntArray]:
+    """Phép chia tối ưu X̄: K* đoạn liên tiếp khả thi pin, cực tiểu X̄ = t_end - ΣT/n.
+
+    Với mỗi ngưỡng τ của t_end, G(τ) = max ΣT trên các cách chia có mọi D <= τ (quy hoạch
+    động). X̄ tối ưu = min_τ [τ - G(τ)/n], τ chạy trên các giá trị D. G không giảm theo τ nên
+    trên đoạn ứng viên (a, b) có cận dưới a - G(b)/n; nhánh cận trên các đoạn đó.
+    """
+    n = len(perm)
+    E = route_energy_matrix(inst, perm)
+    K = len(_greedy_cuts(E, n)) - 1
+    D, S = route_time_matrices(inst, perm)
+    ok = np.isfinite(E)
+    # τ nhỏ nhất có cách chia khả thi: min_cách chia max D (quy hoạch động min-max)
+    f = np.full(n + 1, np.inf)
+    f[0] = -np.inf
+    Dok = np.where(ok, D, np.inf)
+    for _ in range(K):
+        f = np.maximum(f[:, None], Dok).min(axis=0)
+    tau_min = float(f[n])
+    g_lo, _ = _max_sum(np.where(ok & (D <= tau_min), S, -np.inf), K)
+    g_hi, _ = _max_sum(np.where(ok, S, -np.inf), K)
+    # τ > tau_min + (g_hi - g_lo)/n cho τ - G(τ)/n > tau_min - g_lo/n: không cần xét
+    cand = np.unique(D[ok])
+    cand = cand[(cand >= tau_min) & (cand <= tau_min + (g_hi - g_lo) / n + 1e-9)]
+
+    memo: dict[int, float] = {}
+    best_val = np.inf
+    best_arg = np.empty((0, 0), dtype=np.int64)
+
+    def G(idx: int) -> float:
+        nonlocal best_val, best_arg
+        if idx not in memo:
+            tau = float(cand[idx])
+            g, arg = _max_sum(np.where(ok & (D <= tau), S, -np.inf), K)
+            memo[idx] = g
+            if tau - g / n < best_val:
+                best_val, best_arg = tau - g / n, arg
+        return memo[idx]
+
+    stack = [(0, len(cand) - 1)]
+    G(0)
+    G(len(cand) - 1)
+    while stack:
+        lo, hi = stack.pop()
+        if hi - lo <= 1 or cand[lo + 1] - G(hi) / n >= best_val:
+            continue
+        mid = (lo + hi) // 2
+        G(mid)
+        stack += [(lo, mid), (mid, hi)]
+    cuts = [n]
+    for k in range(K, 0, -1):
+        cuts.append(int(best_arg[k][cuts[-1]]))
+    return _cuts_to_routes(perm, cuts[::-1])
+
+
+SPLITS: dict[str, Split] = {"greedy": greedy_split, "balanced": balanced_split, "aoi": aoi_split}

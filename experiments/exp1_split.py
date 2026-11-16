@@ -1,15 +1,16 @@
-"""Thí nghiệm 1: GA + phép chia tham lam vs GA + phép chia cân bằng (bài toán một vòng).
+"""Thí nghiệm 1: so sánh các phép chia trong GA (bài toán một vòng).
 
-Lưới: M x phương pháp mã hóa (ESP32) x topology. Mỗi ô chạy GA hai lần, cùng topology,
-cùng kích thước gói, cùng seed GA; chỉ khác phép chia. Thêm cột "resplit": chia cân bằng
-lại hoán vị tốt nhất của GA + tham lam (tách hiệu ứng phép chia khỏi hiệu ứng tìm kiếm).
+Lưới: M x phương pháp mã hóa (ESP32) x topology. Mỗi ô chạy GA với phép chia tham lam,
+cân bằng năng lượng và tối ưu X̄, cùng topology, cùng kích thước gói, cùng seed GA; chỉ
+khác phép chia. Thêm cột "resplit": chia cân bằng lại hoán vị tốt nhất của GA + tham lam
+(tách hiệu ứng phép chia khỏi hiệu ứng tìm kiếm).
 
     python experiments/exp1_split.py --quick      # chạy thử, ghi vào results/exp1_split_quick/
     python experiments/exp1_split.py              # đầy đủ, 30 topology
 
 Kết quả: results/exp1_split/{runs.csv, convergence.csv, summary.csv, aoi_vs_M.png}.
-Mỗi ô chạy xong được ghi nối vào runs.csv/convergence.csv ngay; chạy lại sẽ bỏ qua các ô
-đã có trong runs.csv (cùng ngen), nên bị ngắt giữa chừng thì chỉ cần chạy lại lệnh cũ.
+Mỗi ô chạy xong được ghi nối vào runs.csv/convergence.csv ngay; chạy lại chỉ chạy các phép
+chia chưa có trong runs.csv (cùng ngen), nên bị ngắt giữa chừng thì chỉ cần chạy lại lệnh cũ.
 Xem notes/Summary.md, mục 4.1.
 """
 
@@ -38,29 +39,29 @@ Curve = tuple[int, str, int, str, list[float]]  # (M, method, topo, split, X̄ m
 
 DEVICE = "ESP32"
 MS = (40, 60, 80, 100, 120)
-SPLITS = ("greedy", "balanced", "resplit")
+GA_SPLITS = ("greedy", "balanced", "aoi")
+SPLITS = ("greedy", "balanced", "resplit", "aoi")
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 INT_COLS = ("M", "topo", "K", "ngen")
 FLOAT_COLS = ("aoi", "t_end", "e_min", "e_max", "time")
-COLORS = {"greedy": "#2a78d6", "balanced": "#eb6834", "resplit": "#1baf7a"}
+COLORS = {"greedy": "#2a78d6", "balanced": "#eb6834", "resplit": "#1baf7a", "aoi": "#eda100"}
 LABELS = {"greedy": "GA + chia tham lam", "balanced": "GA + chia cân bằng",
-          "resplit": "chia cân bằng lại lời giải tham lam"}
+          "resplit": "chia cân bằng lại lời giải tham lam", "aoi": "GA + chia tối ưu X̄"}
 
 
-def run_cell(task: tuple[int, str, int, int]) -> tuple[list[Row], list[Curve]]:
-    M, method, topo, ngen = task
+def run_cell(task: tuple[int, str, int, int, tuple[str, ...]]) -> tuple[list[Row], list[Curve]]:
+    """Chạy GA cho các phép chia trong task; có "greedy" thì thêm dòng resplit."""
+    M, method, topo, ngen, splits = task
     inst = make_instance(M, P.TAU[DEVICE][method], seed=1000 * M + topo)
-    ga_seed = 100_000 * M + 1000 * P.METHODS.index(method) + topo  # tái lập, chung cho 2 phép chia
+    ga_seed = 100_000 * M + 1000 * P.METHODS.index(method) + topo  # tái lập, chung cho mọi phép chia
     rows: list[Row] = []
     conv: list[Curve] = []
-    best: dict[str, list[int]] = {}
-    for split in ("greedy", "balanced"):
-        ind, res, curve, elapsed = run_ga(inst, split, seed=ga_seed, ngen=ngen)
-        best[split] = ind
+    for split in splits:
+        ind, res, curve, elapsed = run_ga(inst, split, seed=ga_seed, ngen=ngen, objective="aoi")  # Legacy, Summary §5
         rows.append(row(M, method, topo, split, ngen, res, elapsed))
         conv.append((M, method, topo, split, curve))
-    rows.append(row(M, method, topo, "resplit", ngen,
-                    decode(inst, best["greedy"], "balanced"), 0.0))
+        if split == "greedy":
+            rows.append(row(M, method, topo, "resplit", ngen, decode(inst, ind, "balanced"), 0.0))
     return rows, conv
 
 
@@ -118,7 +119,7 @@ def summarize(rows: list[Row]) -> list[Row]:
                 s[f"{key}_{split}"] = round(float(v.mean()), 2)
                 if key == "aoi":
                     s[f"aoi_std_{split}"] = round(float(v.std(ddof=1)), 2) if len(v) > 1 else 0.0
-        for other in ("balanced", "resplit"):
+        for other in ("balanced", "resplit", "aoi"):
             g = np.array([t["greedy"]["aoi"] for t in topos.values()])
             o = np.array([t[other]["aoi"] for t in topos.values()])
             s[f"gain_pct_{other}"] = round(float(np.mean((g - o) / g * 100)), 2)
@@ -135,7 +136,7 @@ def plot(summary: list[Row], path: Path) -> None:
     for ax, method in zip(np.atleast_1d(axes), methods):
         ss = [s for s in summary if s["method"] == method]
         Ms = [s["M"] for s in ss]
-        for split, marker in zip(SPLITS, "osD"):
+        for split, marker in zip(SPLITS, "osD^"):
             ax.plot(Ms, [s[f"aoi_{split}"] for s in ss], color=COLORS[split], lw=2,
                     marker=marker, ms=6, mec="white", mew=1.5, label=LABELS[split])
         ax.set_title(method, fontsize=10)
@@ -147,7 +148,7 @@ def plot(summary: list[Row], path: Path) -> None:
     np.atleast_1d(axes)[0].set_ylabel(r"AoI trung bình $\overline{X}$ (s)")
     # stub của matplotlib chưa annotate *args/**kwargs của legend/savefig
     fig.legend(*np.atleast_1d(axes)[0].get_legend_handles_labels(), loc="upper center",  # pyright: ignore[reportUnknownMemberType]
-               ncol=3, frameon=False, fontsize=9)
+               ncol=2, frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0, 1, 0.9))
     fig.savefig(path, dpi=150)  # pyright: ignore[reportUnknownMemberType]
 
@@ -167,15 +168,15 @@ def main() -> None:
 
     # chỉ lấy topology < --topologies, để giảm số topology giữa chừng không làm lẫn kết quả
     rows = [r for r in read_runs(runs_csv, args.ngen) if r["topo"] < args.topologies]
-    done ={(r["M"], r["method"], r["topo"]) for r in rows}
-    tasks = [(M, method, topo, args.ngen)
+    done = {(r["M"], r["method"], r["topo"], r["split"]) for r in rows}
+    tasks = [(M, method, topo, args.ngen, todo)
              for M in MS for method in P.METHODS for topo in range(args.topologies)
-             if (M, method, topo) not in done]
-    total = len(tasks) + len(done)
-    print(f"{len(done)} ô đã có trong {runs_csv}, còn {len(tasks)} ô", flush=True)
+             if (todo := tuple(s for s in GA_SPLITS if (M, method, topo, s) not in done))]
+    total = len(MS) * len(P.METHODS) * args.topologies
+    print(f"còn {len(tasks)}/{total} ô chưa đủ phép chia trong {runs_csv}", flush=True)
     with ProcessPoolExecutor(args.workers) as ex:
         futures = [ex.submit(run_cell, t) for t in tasks]
-        for i, fut in enumerate(as_completed(futures), len(done) + 1):
+        for i, fut in enumerate(as_completed(futures), total - len(tasks) + 1):
             r, c = fut.result()
             # ghi convergence trước, runs sau: runs.csv là nguồn xác định ô nào đã xong
             append_csv(conv_csv, [dict(M=M, method=me, topo=t, split=sp, gen=g, min=v)
