@@ -31,6 +31,7 @@ class MipResult:
     result: Result | None  # lời giải tốt nhất tìm được, None nếu không có
     routes: list[IntArray]  # các lộ trình của lời giải đó
     optimal: bool  # đã chứng minh tối ưu (trong mip_rel_gap)
+    infeasible: bool  # đã chứng minh không có lời giải với K UAV
     lower_bound: float  # cận dưới của X̄
     gap: float  # (X̄ - cận dưới) / X̄ theo HiGHS
     time: float  # thời gian giải (s)
@@ -136,7 +137,7 @@ def solve_mip(inst: Instance, K: int, time_limit: float = 60.0,
     optimal = res.status == 0
     bound = float(res.mip_dual_bound) if res.mip_dual_bound is not None else -np.inf
     if res.x is None:
-        return MipResult(None, [], optimal, bound, np.inf, elapsed)
+        return MipResult(None, [], optimal, res.status == 2, bound, np.inf, elapsed)
     succ = {i: j for (i, j), k in xi.items() if res.x[k] > 0.5}
     routes: list[IntArray] = []
     for (i, j), k in xi.items():
@@ -145,5 +146,5 @@ def solve_mip(inst: Instance, K: int, time_limit: float = 60.0,
             while succ[route[-1]] != 0:
                 route.append(succ[route[-1]])
             routes.append(np.array(route, dtype=np.int64))
-    return MipResult(evaluate_routes(inst, routes), routes, optimal, bound, float(res.mip_gap),
-                     elapsed)
+    return MipResult(evaluate_routes(inst, routes), routes, optimal, False, bound,
+                     float(res.mip_gap), elapsed)

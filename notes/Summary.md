@@ -488,7 +488,7 @@ Bộ tìm kiếm giữ một $K$ mục tiêu và đánh giá cả hoán vị c�
     tính bằng quy hoạch động $F[k][j] = \min_{i < j} \big(F[k-1][i] + \max(0, E(i+1..j) - E_{\text{battery}}^{\text{UAV}})\big)$ trên năng lượng của mọi đoạn (kể cả đoạn vượt pin). $V_K = 0$ khi và chỉ khi $K \ge K^*$.
 - **So sánh** theo thứ tự từ điển: vượt pin ít hơn thắng, rồi ít UAV hơn, rồi $\overline{X}$ nhỏ hơn. $V_K$ chỉ đường cho bộ tìm kiếm tới hoán vị cắt được thành $K$ đoạn đủ pin.
 - **Vòng thế hệ.** Thân vòng như `eaSimple` (`algorithms.varAnd`, chọn lọc tournament), viết lại để đổi $K$ giữa chừng; tổng số thế hệ giữ nguyên.
-- **Vòng ngoài.** $K$ khởi đầu bằng $K^*$ nhỏ nhất trong quần thể ban đầu. Khi quần thể có hoán vị với $K^* \le K$: lưu lời giải tốt nhất của mức $K$ đó, giảm $K$ đi 1 và đánh giá lại quần thể. Sau $G_{\text{stall}}$ thế hệ (mặc định 100) chưa có hoán vị nào đạt mức $K$ hiện tại thì trả $K$ về mức đạt được gần nhất và dùng các thế hệ còn lại để tối ưu $\overline{X}$. Kết quả là lời giải tốt nhất ở mức $K$ nhỏ nhất đạt được.
+- **Vòng ngoài.** $K$ khởi đầu bằng $K^*$ nhỏ nhất trong quần thể ban đầu. Khi quần thể có hoán vị với $K^* \le K$: lưu lời giải tốt nhất của mức $K$ đó, giảm $K$ đi 1 và đánh giá lại quần thể. Sau $G_{\text{stall}}$ thế hệ (mặc định 100) chưa có hoán vị nào đạt mức $K$ hiện tại thì trả $K$ về mức đạt được gần nhất, khôi phục quần thể đã lưu lúc đạt mức đó, và dùng các thế hệ còn lại để tối ưu $\overline{X}$. Kết quả là lời giải tốt nhất ở mức $K$ nhỏ nhất đạt được.
 - Khi vòng ngoài dừng ở $K_{\min}$, mọi hoán vị đạt mức có $K^* = K_{\min}$, nên theo lập luận trên bộ tìm kiếm tìm trên đúng tập lời giải của (A.0), (A.1).
 - Dùng chung cho cả ba phép chia và cho GA, ACO (3.1c), GA memetic (3.3).
 - `tests/test_mip.py` đối chiếu với MIP phân cấp trên 5 bài 5–6 nút: GA đạt $K_{\min}$ và $\overline{X}$ tối ưu ở cả 5 bài, kể cả bài mà fitness $(K^*, \overline{X})$ không có $K$ mục tiêu dừng ở $K = 2$ thay vì $K_{\min} = 1$ (chỉ 2/120 hoán vị cho $K^* = 1$).
@@ -577,9 +577,9 @@ TODO (chung):
 TODO:
 
 - Bài toán một vòng, ESP32, 4 phương pháp mã hóa, $M \in \{40, 60, 80, 100, 120\}$, 15 topology mỗi $M$ (seed như trên), GA tham số như 3.1a.
-- Cấu hình: phép chia tham lam, cân bằng năng lượng và tối ưu $\overline{X}$, cùng `objective="target"`; thêm cấu hình như [1] (chia tham lam, `objective="aoi"`). Ghép cặp cùng topology và cùng seed GA.
+- Cấu hình: phép chia tham lam, cân bằng năng lượng và tối ưu $\overline{X}$, cùng `objective="target"`; thêm cấu hình như [1] (chia tham lam, `objective="aoi"`), lấy lại từ 5.1 vì cùng topology, cùng seed cho đúng kết quả đó. Ghép cặp cùng topology và cùng seed GA.
 - Đo $K$, $\overline{X}$, thời gian; kiểm định Wilcoxon theo cặp cho $\overline{X}$ trên các cặp cùng $K$.
-- Lệnh chạy: `python experiments/exp1_split.py --topologies 15`.
+- Lệnh chạy: `python experiments/exp1_split.py --topologies 15`. Kết quả ở `results/exp1_target/`.
 
 ### 4.2 Thí nghiệm 2: GA so với MIP phân cấp
 
@@ -587,9 +587,9 @@ TODO:
 
 - $M \in \{5, 6, 7, 8\}$, 10 topology mỗi $M$, ESP32, CP-ABE-BSW và NoEnc, pin 100 kJ và 40 kJ (40 kJ cho $K$ từ 1 đến 4).
 - MIP phân cấp (3.1b) cho $K_{\min}$ và $\overline{X}$ tối ưu ở $K_{\min}$.
-- GA với ba phép chia, `objective="target"`; đối chứng `objective="lex"` (không có $K$ mục tiêu).
+- GA với ba phép chia, `objective="target"`; đối chứng `objective="lex"` (không có $K$ mục tiêu) với phép chia tối ưu $\overline{X}$.
 - Đo số topology GA đạt $K_{\min}$, gap $\overline{X}$ ở các topology đạt $K_{\min}$, thời gian giải MIP theo $M$.
-- Lệnh chạy: `python experiments/exp2_mip.py`.
+- Lệnh chạy: `python experiments/exp2_mip.py`. Kết quả ở `results/exp2_target/`.
 
 ### 4.3 Thí nghiệm 3: so sánh bộ tìm kiếm
 
@@ -628,7 +628,7 @@ TODO:
 
 ## 5. Legacy: kết quả với fitness chỉ có $\overline{X}$
 
-Các kết quả dưới đây chạy với fitness chỉ có $\overline{X}$ (mục tiêu của [1]), trước khi đổi sang mục tiêu phân cấp. Chúng là số liệu cho cách làm của [1] và cho các phản ví dụ ở 2.6.1.
+Các kết quả dưới đây chạy với fitness chỉ có $\overline{X}$ (mục tiêu của [1]), trước khi đổi sang mục tiêu phân cấp. Chúng là số liệu cho cách làm của [1] và cho các phản ví dụ ở 2.6.1; tái lập bằng mã ở commit `7621a2a`.
 
 ### 5.1 Phép chia tham lam vs phép chia cân bằng
 
