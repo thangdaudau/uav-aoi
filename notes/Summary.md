@@ -583,13 +583,44 @@ TODO:
 
 ### 4.2 Thí nghiệm 2: GA so với MIP phân cấp
 
-TODO:
+**Mục đích.** Đo GA có đạt $K_{\min}$ không và $\overline{X}$ của GA cách tối ưu bao xa ở $K_{\min}$.
 
-- $M \in \{5, 6, 7, 8\}$, 10 topology mỗi $M$, ESP32, CP-ABE-BSW và NoEnc, pin 100 kJ và 40 kJ (40 kJ cho $K$ từ 1 đến 4).
-- MIP phân cấp (3.1b) cho $K_{\min}$ và $\overline{X}$ tối ưu ở $K_{\min}$.
-- GA với ba phép chia, `objective="target"`; đối chứng `objective="lex"` (không có $K$ mục tiêu) với phép chia tối ưu $\overline{X}$.
-- Đo số topology GA đạt $K_{\min}$, gap $\overline{X}$ ở các topology đạt $K_{\min}$, thời gian giải MIP theo $M$.
-- Lệnh chạy: `python experiments/exp2_mip.py`. Kết quả ở `results/exp2_target/`.
+**Thiết lập.**
+
+- Bài toán một vòng, ESP32, CP-ABE-BSW và NoEnc, $M \in \{5, 6, 7, 8\}$, 10 topology mỗi $M$ (seed $1000M + t$), pin 100 kJ và 40 kJ. Tổng $2 \times 2 \times 4 \times 10 = 160$ ô.
+- MIP phân cấp (3.1b): giải $K = 1, 2, \dots$ đến $K$ đầu tiên có lời giải; các $K$ nhỏ hơn phải được chứng minh không khả thi. Giới hạn 600 s mỗi lần giải.
+- GA (tham số như 3.1a, cùng seed cho mọi cấu hình trong một ô) với ba phép chia và `objective="target"`; đối chứng `lex`: fitness $(K^*, \overline{X})$, phép chia tối ưu $\overline{X}$.
+- Mỗi ô gồm số topology GA đạt $\overline{X}$ tối ưu (trong dung sai 0,01% của MIP) trên 10, kèm gap $\overline{X}$ trung bình so với MIP.
+- Lệnh chạy: `python experiments/exp2_mip.py`. Kết quả ở `results/exp2_target/` (runs.csv, summary.csv, kmin_gap_time.png).
+
+**Kết quả.** MIP giải 203 lần: 160 lần tối ưu ở $K_{\min}$, 43 lần chứng minh không khả thi, không lần nào hết giờ, nên $K_{\min}$ của cả 160 ô là chắc chắn. Mọi cấu hình GA đạt $K_{\min}$ ở cả 160 ô.
+
+| Pin (kJ) | Phương pháp | $M$ | $K_{\min}$ TB | MIP TB / max (s) | tham lam | cân bằng | tối ưu $\overline{X}$ | `lex` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 | CP-ABE-BSW | 5 | 1,0 | 0,39 / 0,5 | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) |
+| 100 | CP-ABE-BSW | 6 | 1,0 | 1,94 / 2,51 | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) |
+| 100 | CP-ABE-BSW | 7 | 1,0 | 15,78 / 19,32 | 8/10 (0,27%) | 8/10 (0,27%) | 8/10 (0,27%) | 8/10 (0,27%) |
+| 100 | CP-ABE-BSW | 8 | 1,0 | 152,41 / 219,2 | 7/10 (0,44%) | 7/10 (0,44%) | 7/10 (0,44%) | 7/10 (0,44%) |
+| 100 | NoEnc | 5 | 1,0 | 0,26 / 0,42 | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) |
+| 100 | NoEnc | 6 | 1,0 | 1,05 / 1,61 | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) |
+| 100 | NoEnc | 7 | 1,0 | 7,03 / 10,45 | 9/10 (0,49%) | 9/10 (0,49%) | 9/10 (0,49%) | 9/10 (0,49%) |
+| 100 | NoEnc | 8 | 1,0 | 28,7 / 57,5 | 9/10 (2,02%) | 9/10 (2,02%) | 9/10 (2,02%) | 9/10 (2,02%) |
+| 40 | CP-ABE-BSW | 5 | 1,8 | 0,55 / 0,77 | 9/10 (0,18%) | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) |
+| 40 | CP-ABE-BSW | 6 | 2,0 | 1,63 / 2,32 | 10/10 (0,0%) | 9/10 (0,03%) | 10/10 (0,0%) | 8/10 (0,56%) |
+| 40 | CP-ABE-BSW | 7 | 2,2 | 6,8 / 8,54 | 3/10 (2,14%) | 2/10 (3,28%) | 4/10 (1,71%) | 6/10 (1,1%) |
+| 40 | CP-ABE-BSW | 8 | 2,3 | 24,36 / 48,3 | 6/10 (2,48%) | 5/10 (2,76%) | 4/10 (3,12%) | 6/10 (2,91%) |
+| 40 | NoEnc | 5 | 1,0 | 0,34 / 0,56 | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) |
+| 40 | NoEnc | 6 | 1,0 | 0,92 / 1,72 | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) | 10/10 (0,0%) |
+| 40 | NoEnc | 7 | 1,0 | 5,82 / 8,27 | 8/10 (2,04%) | 8/10 (2,04%) | 8/10 (2,04%) | 9/10 (1,21%) |
+| 40 | NoEnc | 8 | 1,0 | 18,08 / 39,12 | 8/10 (3,17%) | 8/10 (3,17%) | 8/10 (3,17%) | 10/10 (0,0%) |
+
+**Nhận xét.**
+
+- **$K$: chưa phân biệt được các cấu hình.** Ở $M \le 8$ cả bốn cấu hình đều đạt $K_{\min}$, kể cả `lex`; tác dụng của $K$ mục tiêu phải đo ở $M$ lớn (4.1).
+- **Khi $K_{\min} = 1$ các phép chia trùng nhau.** Pin 100 kJ và NoEnc pin 40 kJ cho $K_{\min} = 1$: mọi phép chia cho cùng một lộ trình, nên ba cấu hình `target` cho cùng kết quả; ở pin 100 kJ `lex` cũng cho cùng kết quả.
+- **Gap còn lại là của bộ tìm kiếm.** Ở $M = 8$, NoEnc, $K_{\min} = 1$, một topology có gap 20,3% dù ngân sách GA ($60 \times 1000$ lần giải mã) lớn hơn số hoán vị ($8! = 40\,320$). Gap tăng theo $M$ (0 ở $M \le 6$, tới 2–3% trung bình ở $M = 7, 8$), là lý do cho tìm kiếm cục bộ của GA memetic (3.3).
+- **Giữa các phép chia khi $K_{\min} \ge 2$** (CP-ABE-BSW, pin 40 kJ), chênh lệch nhỏ hơn độ dao động giữa các topology; chưa có phép chia nào hơn hẳn.
+- **Thời gian MIP** tăng nhanh theo $M$: trung bình 0,3–0,6 s ở $M = 5$, tới 152 s (tối đa 219 s) ở $M = 8$, CP-ABE-BSW, pin 100 kJ.
 
 ### 4.3 Thí nghiệm 3: so sánh bộ tìm kiếm
 
