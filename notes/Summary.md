@@ -577,7 +577,7 @@ TODO (chung):
 TODO:
 
 - Bài toán một vòng, ESP32, 4 phương pháp mã hóa, $M \in \{40, 60, 80, 100, 120\}$, 15 topology mỗi $M$ (seed như trên), GA tham số như 3.1a.
-- Cấu hình: phép chia tham lam, cân bằng năng lượng và tối ưu $\overline{X}$, cùng `objective="target"`; thêm cấu hình như [1] (chia tham lam, `objective="aoi"`), lấy lại từ 5.1 vì cùng topology, cùng seed cho đúng kết quả đó. Ghép cặp cùng topology và cùng seed GA.
+- Cấu hình: phép chia tham lam, cân bằng năng lượng và tối ưu $\overline{X}$, cùng `objective="target"`; đối chứng `objective="lex"` (không có $K$ mục tiêu) với phép chia tối ưu $\overline{X}$; thêm cấu hình như [1] (chia tham lam, `objective="aoi"`), lấy lại từ 5.1 vì cùng topology, cùng seed cho đúng kết quả đó. Ghép cặp cùng topology và cùng seed GA.
 - Đo $K$, $\overline{X}$, thời gian; kiểm định Wilcoxon theo cặp cho $\overline{X}$ trên các cặp cùng $K$.
 - Lệnh chạy: `python experiments/exp1_split.py --topologies 15`. Kết quả ở `results/exp1_target/`.
 

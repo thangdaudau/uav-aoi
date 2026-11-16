@@ -2,7 +2,8 @@
 
 Lưới: M x phương pháp mã hóa (ESP32) x topology. Mỗi ô chạy GA với K mục tiêu
 (objective="target") cho phép chia tham lam, cân bằng năng lượng và tối ưu X̄, cộng cấu
-hình của bài báo gốc (chia tham lam, chỉ X̄); cùng topology, cùng seed GA.
+hình của bài báo gốc (chia tham lam, chỉ X̄) và đối chứng fitness (K*, X̄) không có K mục
+tiêu (chia tối ưu X̄); cùng topology, cùng seed GA.
 
     python experiments/exp1_split.py --quick      # chạy thử, ghi vào results/exp1_target_quick/
     python experiments/exp1_split.py              # đầy đủ, 30 topology
@@ -40,14 +41,17 @@ Curve = tuple[int, str, int, str, list[float]]  # (M, method, topo, config, X̄ 
 DEVICE = "ESP32"
 MS = (40, 60, 80, 100, 120)
 CONFIGS = {"paper": ("greedy", "aoi"), "greedy": ("greedy", "target"),
-           "balanced": ("balanced", "target"), "aoi": ("aoi", "target")}  # tên -> (split, objective)
+           "balanced": ("balanced", "target"), "aoi": ("aoi", "target"),
+           "lex": ("aoi", "lex")}  # tên -> (split, objective)
 PAIRS = (("greedy", "balanced"), ("greedy", "aoi"), ("balanced", "aoi"))  # so X̄ khi cùng K
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 INT_COLS = ("M", "topo", "K", "ngen")
 FLOAT_COLS = ("aoi", "t_end", "e_min", "e_max", "time")
-COLORS = {"paper": "#888888", "greedy": "#2a78d6", "balanced": "#eb6834", "aoi": "#eda100"}
+COLORS = {"paper": "#888888", "greedy": "#2a78d6", "balanced": "#eb6834", "aoi": "#eda100",
+          "lex": "#1baf7a"}
 LABELS = {"paper": "như bài báo (tham lam, chỉ X̄)", "greedy": "K mục tiêu + chia tham lam",
-          "balanced": "K mục tiêu + chia cân bằng", "aoi": "K mục tiêu + chia tối ưu X̄"}
+          "balanced": "K mục tiêu + chia cân bằng", "aoi": "K mục tiêu + chia tối ưu X̄",
+          "lex": "fitness (K*, X̄) + chia tối ưu X̄"}
 
 
 def run_cell(task: tuple[int, str, int, int, tuple[str, ...]]) -> tuple[list[Row], list[Curve]]:
@@ -122,6 +126,9 @@ def summarize(rows: list[Row]) -> list[Row]:
         # K: cấu hình của bài báo so với K mục tiêu + chia tối ưu X̄
         s["K_fewer_aoi_vs_paper"] = sum(t["aoi"]["K"] < t["paper"]["K"] for t in ts)
         s["K_more_aoi_vs_paper"] = sum(t["aoi"]["K"] > t["paper"]["K"] for t in ts)
+        # K: có và không có K mục tiêu, cùng phép chia tối ưu X̄
+        s["K_fewer_aoi_vs_lex"] = sum(t["aoi"]["K"] < t["lex"]["K"] for t in ts)
+        s["K_more_aoi_vs_lex"] = sum(t["aoi"]["K"] > t["lex"]["K"] for t in ts)
         for a, b in PAIRS:
             same = [t for t in ts if t[a]["K"] == t[b]["K"]]
             xa = np.array([t[a]["aoi"] for t in same])
@@ -143,7 +150,7 @@ def plot(summary: list[Row], path: Path) -> None:
         ss = [s for s in summary if s["method"] == method]
         Ms = [s["M"] for s in ss]
         for ax, key in zip(axes[:, col], ("aoi", "K")):
-            for config, marker in zip(CONFIGS, "osD^"):
+            for config, marker in zip(CONFIGS, "osD^v"):
                 ax.plot(Ms, [s[f"{key}_{config}"] for s in ss], color=COLORS[config], lw=2,
                         marker=marker, ms=6, mec="white", mew=1.5, label=LABELS[config])
             ax.set_xticks(Ms)
@@ -167,6 +174,8 @@ def main() -> None:
     ap.add_argument("--ngen", type=int, default=1000)
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--ms", type=int, nargs="+", default=list(MS), help="chỉ chạy các M này")
+    ap.add_argument("--configs", nargs="+", default=list(CONFIGS), choices=list(CONFIGS),
+                    help="chỉ chạy các cấu hình này; tổng hợp khi đủ mọi cấu hình")
     ap.add_argument("--quick", action="store_true", help="2 topology, ngen 20")
     args = ap.parse_args()
     if args.quick:
@@ -181,7 +190,7 @@ def main() -> None:
     done = {(r["M"], r["method"], r["topo"], r["config"]) for r in rows}
     tasks = [(M, method, topo, args.ngen, todo)
              for M in args.ms for method in P.METHODS for topo in range(args.topologies)
-             if (todo := tuple(c for c in CONFIGS if (M, method, topo, c) not in done))]
+             if (todo := tuple(c for c in args.configs if (M, method, topo, c) not in done))]
     total = len(args.ms) * len(P.METHODS) * args.topologies
     print(f"còn {len(tasks)}/{total} ô chưa đủ cấu hình trong {runs_csv}", flush=True)
     with ProcessPoolExecutor(args.workers) as ex:
@@ -195,9 +204,10 @@ def main() -> None:
             rows += r
             print(f"{i}/{total}", flush=True)
 
-    summary = summarize(rows)
-    write_csv(out / "summary.csv", summary)
-    plot(summary, out / "aoi_K_vs_M.png")
+    if set(args.configs) == set(CONFIGS):
+        summary = summarize(rows)
+        write_csv(out / "summary.csv", summary)
+        plot(summary, out / "aoi_K_vs_M.png")
     print(f"Đã ghi kết quả vào {out}")
 
 
