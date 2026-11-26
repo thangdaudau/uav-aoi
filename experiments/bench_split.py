@@ -2,7 +2,7 @@
 
     python experiments/bench_split.py
 
-Mỗi M: 4 phương pháp mã hóa (ESP32), topology seed 1000M, 200 hoán vị ngẫu nhiên mỗi
+Mỗi M: 4 phương pháp mã hóa (ESP32), instance seed 1000M, 200 hoán vị ngẫu nhiên mỗi
 phương pháp. In thời gian trung bình (ms) mỗi lần gọi. Xem notes/Summary.md, mục 3.1a.
 """
 

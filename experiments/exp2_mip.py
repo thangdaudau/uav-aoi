@@ -1,17 +1,17 @@
 """Thí nghiệm 2: GA với mục tiêu phân cấp so với MIP phân cấp ở M nhỏ.
 
-Lưới: pin UAV x M x phương pháp mã hóa (ESP32) x topology. Pin 100 kJ là tham số của
-bài báo, ở M nhỏ hầu như luôn cho K = 1; pin 40 kJ ép K >= 2. Mỗi ô chạy GA với K mục tiêu
-(objective="target") cho ba phép chia, đối chứng objective="lex" (fitness (K*, X̄), phép
-chia tối ưu X̄), và MIP phân cấp: giải K = 1, 2, ... đến K đầu tiên có lời giải (K_min), các
-K nhỏ hơn phải được chứng minh không khả thi.
+Kịch bản: pin UAV x M x phương pháp mã hóa (ESP32), mỗi kịch bản nhiều instance. Pin 100 kJ
+(Summary.md, mục 2.7) ở M nhỏ hầu như luôn cho K = 1; pin 40 kJ ép K >= 2. Mỗi instance chạy
+GA (objective="target") với ba phép chia, đối chứng GA ngây thơ (objective="lex", phép chia
+tối ưu X̄), và MIP phân cấp: giải K = 1, 2, ... đến K đầu tiên
+có lời giải (K_min), các K nhỏ hơn phải được chứng minh không khả thi.
 
     python experiments/exp2_mip.py --quick      # chạy thử, ghi vào results/exp2_target_quick/
-    python experiments/exp2_mip.py              # đầy đủ, 10 topology
+    python experiments/exp2_mip.py              # đầy đủ, 10 instance mỗi kịch bản
 
-Kết quả: results/exp2_target/{runs.csv, summary.csv, kmin_gap_time.png}. Mỗi ô chạy xong
-được ghi nối vào runs.csv ngay; chạy lại chỉ chạy các cấu hình còn thiếu (cùng ngen).
-Kết quả GA chỉ X̄ so với MIP ở cùng K (Summary.md mục 5) tái lập bằng bản ở commit 7621a2a.
+Kết quả: results/exp2_target/{runs.csv, summary.csv, kmin_gap_time.png}. Mỗi instance chạy
+xong được ghi nối vào runs.csv ngay; chạy lại chỉ chạy các cấu hình còn thiếu (cùng ngen).
+Kết quả GA chỉ X̄ so với MIP ở cùng K tái lập bằng bản ở commit 7621a2a.
 Xem notes/Summary.md, mục 4.2.
 """
 
@@ -42,7 +42,7 @@ METHODS = ("CP-ABE-BSW", "NoEnc")
 CONFIGS = {"greedy": ("greedy", "target"), "balanced": ("balanced", "target"),
            "aoi": ("aoi", "target"), "lex": ("aoi", "lex")}  # tên -> (split, objective)
 RESULTS = Path(__file__).resolve().parents[1] / "results"
-INT_COLS = ("e_bat_kj", "M", "topo", "ngen", "K", "optimal", "infeasible")
+INT_COLS = ("e_bat_kj", "M", "inst_id", "ngen", "K", "optimal", "infeasible")
 FLOAT_COLS = ("aoi", "lower_bound", "gap", "time")
 COLORS = {"greedy": "#2a78d6", "balanced": "#eb6834", "aoi": "#eda100", "lex": "#888888"}
 LABELS = {"greedy": "GA + chia tham lam", "balanced": "GA + chia cân bằng",
@@ -51,12 +51,12 @@ LABELS = {"greedy": "GA + chia tham lam", "balanced": "GA + chia cân bằng",
 Task = tuple[int, int, str, int, int, float, tuple[str, ...], bool]
 
 
-def run_cell(task: Task) -> list[Row]:
-    """Chạy GA cho các cấu hình trong task, rồi MIP phân cấp nếu ô chưa có."""
-    e_bat_kj, M, method, topo, ngen, time_limit, configs, need_mip = task
-    inst = make_instance(M, P.TAU[DEVICE][method], seed=1000 * M + topo, e_bat=e_bat_kj * 1e3)
-    ga_seed = 100_000 * M + 1000 * P.METHODS.index(method) + topo  # như thí nghiệm 1
-    base: Row = dict(e_bat_kj=e_bat_kj, M=M, method=method, topo=topo, ngen=ngen)
+def run_instance(task: Task) -> list[Row]:
+    """Chạy GA cho các cấu hình trong task, rồi MIP phân cấp nếu instance chưa có."""
+    e_bat_kj, M, method, inst_id, ngen, time_limit, configs, need_mip = task
+    inst = make_instance(M, P.TAU[DEVICE][method], seed=1000 * M + inst_id, e_bat=e_bat_kj * 1e3)
+    ga_seed = 100_000 * M + 1000 * P.METHODS.index(method) + inst_id  # như thí nghiệm 1
+    base: Row = dict(e_bat_kj=e_bat_kj, M=M, method=method, inst_id=inst_id, ngen=ngen)
     rows: list[Row] = []
     for config in configs:
         split, objective = CONFIGS[config]
@@ -107,31 +107,31 @@ def read_runs(path: Path, ngen: int) -> list[Row]:
 
 
 def summarize(rows: list[Row]) -> list[Row]:
-    # (pin, method, M) -> topo -> danh sách dòng
+    # (pin, method, M) -> inst_id -> danh sách dòng
     by: defaultdict[tuple[int, str, int], dict[int, list[Row]]] = defaultdict(dict)
     for r in rows:
-        by[(r["e_bat_kj"], r["method"], r["M"])].setdefault(r["topo"], []).append(r)
+        by[(r["e_bat_kj"], r["method"], r["M"])].setdefault(r["inst_id"], []).append(r)
     out: list[Row] = []
-    for (e_bat_kj, method, M), topos in sorted(
+    for (e_bat_kj, method, M), insts in sorted(
             by.items(), key=lambda kv: (-kv[0][0], METHODS.index(kv[0][1]), kv[0][2])):
         # K_min chắc chắn: K cuối có lời giải tối ưu, mọi K nhỏ hơn chứng minh không khả thi
         ref: dict[int, Row] = {}
         times: list[float] = []
-        for topo, rs in topos.items():
+        for inst_id, rs in insts.items():
             mips = sorted((r for r in rs if r["solver"] == "mip"), key=lambda r: r["K"])
             times.append(sum(r["time"] for r in mips))
             if (mips and mips[-1]["optimal"] and not np.isnan(mips[-1]["aoi"])
                     and all(r["infeasible"] for r in mips[:-1])):
-                ref[topo] = mips[-1]
-        s: Row = dict(e_bat_kj=e_bat_kj, method=method, M=M, n=len(topos), n_ref=len(ref),
+                ref[inst_id] = mips[-1]
+        s: Row = dict(e_bat_kj=e_bat_kj, method=method, M=M, n=len(insts), n_ref=len(ref),
                       K_min_mean=round(float(np.mean([r["K"] for r in ref.values()])), 2),
                       mip_time_mean=round(float(np.mean(times)), 2),
                       mip_time_max=round(float(np.max(times)), 2))
         for config in CONFIGS:
-            ga = {t: next(r for r in topos[t] if r["solver"] == config) for t in ref}
+            ga = {t: next(r for r in insts[t] if r["solver"] == config) for t in ref}
             at_min = [t for t in ref if ga[t]["K"] == ref[t]["K"]]
             g = np.array([(ga[t]["aoi"] - ref[t]["aoi"]) / ref[t]["aoi"] * 100 for t in at_min])
-            s[f"kmin_{config}"] = len(at_min)  # số topology GA đạt K_min
+            s[f"kmin_{config}"] = len(at_min)  # số instance GA đạt K_min
             s[f"gap_mean_{config}"] = round(float(g.mean()), 2) if len(g) else np.nan
             s[f"gap_max_{config}"] = round(float(g.max()), 2) if len(g) else np.nan
             # đạt tối ưu, trong dung sai mip_rel_gap = 1e-4 (0,01%) của MIP
@@ -165,7 +165,7 @@ def plot(summary: list[Row], path: Path) -> None:
             ax.grid(axis="y", color="#e5e5e5", lw=0.8)
             for side in ("top", "right"):
                 ax.spines[side].set_visible(False)
-    axes[0, 0].set_ylabel(r"Topology GA đạt $K_{\min}$ (%)")
+    axes[0, 0].set_ylabel(r"Instance GA đạt $K_{\min}$ (%)")
     axes[1, 0].set_ylabel(r"Gap $\overline{X}$ ở $K_{\min}$ (%)")
     axes[2, 0].set_ylabel("Thời gian MIP phân cấp (s)")
     # stub của matplotlib chưa annotate *args/**kwargs của legend/savefig
@@ -177,40 +177,40 @@ def plot(summary: list[Row], path: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--topologies", type=int, default=10)
+    ap.add_argument("--instances", type=int, default=10)
     ap.add_argument("--ngen", type=int, default=1000)
     ap.add_argument("--time-limit", type=float, default=600.0, help="giây cho mỗi lần giải MIP")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--e-bats", type=int, nargs="+", default=list(E_BATS_KJ),
                     help="chỉ chạy các mức pin này (kJ)")
-    ap.add_argument("--quick", action="store_true", help="2 topology, ngen 20, MIP 30 s")
+    ap.add_argument("--quick", action="store_true", help="2 instance, ngen 20, MIP 30 s")
     args = ap.parse_args()
     if args.quick:
-        args.topologies, args.ngen, args.time_limit = 2, 20, 30.0
+        args.instances, args.ngen, args.time_limit = 2, 20, 30.0
     out = RESULTS / ("exp2_target_quick" if args.quick else "exp2_target")
     out.mkdir(parents=True, exist_ok=True)
     runs_csv = out / "runs.csv"
 
     rows = [r for r in read_runs(runs_csv, args.ngen)
-            if r["topo"] < args.topologies and r["e_bat_kj"] in args.e_bats]
-    cells: defaultdict[tuple[int, int, str, int], list[Row]] = defaultdict(list)
+            if r["inst_id"] < args.instances and r["e_bat_kj"] in args.e_bats]
+    by_inst: defaultdict[tuple[int, int, str, int], list[Row]] = defaultdict(list)
     for r in rows:
-        cells[(r["e_bat_kj"], r["M"], r["method"], r["topo"])].append(r)
+        by_inst[(r["e_bat_kj"], r["M"], r["method"], r["inst_id"])].append(r)
     tasks: list[Task] = []
     for b in args.e_bats:
         for M in MS:
             for method in METHODS:
-                for topo in range(args.topologies):
-                    have = cells[(b, M, method, topo)]
+                for inst_id in range(args.instances):
+                    have = by_inst[(b, M, method, inst_id)]
                     todo = tuple(c for c in CONFIGS if all(r["solver"] != c for r in have))
                     need_mip = all(r["solver"] != "mip" for r in have)
                     if todo or need_mip:
-                        tasks.append((b, M, method, topo, args.ngen, args.time_limit, todo,
+                        tasks.append((b, M, method, inst_id, args.ngen, args.time_limit, todo,
                                       need_mip))
-    total = len(args.e_bats) * len(MS) * len(METHODS) * args.topologies
-    print(f"còn {len(tasks)}/{total} ô chưa đủ cấu hình trong {runs_csv}", flush=True)
+    total = len(args.e_bats) * len(MS) * len(METHODS) * args.instances
+    print(f"còn {len(tasks)}/{total} instance chưa đủ cấu hình trong {runs_csv}", flush=True)
     with ProcessPoolExecutor(args.workers) as ex:
-        futures = [ex.submit(run_cell, t) for t in tasks]
+        futures = [ex.submit(run_instance, t) for t in tasks]
         for i, fut in enumerate(as_completed(futures), total - len(tasks) + 1):
             r = fut.result()
             append_csv(runs_csv, r)

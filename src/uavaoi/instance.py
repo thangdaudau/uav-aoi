@@ -1,6 +1,6 @@
 """Sinh dữ liệu bài toán.
 
-Topology: M thiết bị IoT đặt ngẫu nhiên trong vùng 1000 m x 1000 m, trạm tại (0, 0).
+Vị trí nút: M thiết bị IoT đặt ngẫu nhiên trong vùng 1000 m x 1000 m, trạm tại (0, 0).
 Kích thước gói L_P thuộc {16, 32, 64} byte, sinh lại ở mỗi vòng. Có seed để tái lập.
 Xem notes/Summary.md, mục 2.1.
 """
@@ -46,7 +46,7 @@ def build_instance(coords: npt.ArrayLike, L: npt.ArrayLike, tau: float,
 
 
 def make_instance(M: int, tau: float, seed: int, e_bat: float = P.E_BAT_UAV) -> Instance:
-    """Topology và kích thước gói ngẫu nhiên, tái lập theo seed."""
+    """Vị trí nút và kích thước gói ngẫu nhiên, tái lập theo seed."""
     rng = np.random.default_rng(seed)
     coords = rng.uniform(0, P.AREA, size=(M, 2))
     L = rng.choice(P.PACKET_SIZES, size=M)

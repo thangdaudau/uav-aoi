@@ -63,8 +63,8 @@ def test_lex_best_permutation_matches_mip_at_min_K(M: int, seed: int, e_bat: flo
 @pytest.mark.parametrize(("M", "seed", "e_bat"), [(5, 0, 30e3), (5, 1, 40e3), (6, 2, 40e3),
                                                  (6, 3, 30e3), (6, 4, 60e3)])
 def test_target_ga_matches_mip_at_min_K(M: int, seed: int, e_bat: float) -> None:
-    """GA với K mục tiêu đạt K nhỏ nhất và X̄ tối ưu ở K đó. (5, 1, 40 kJ): chỉ 2/120 hoán vị
-    cho K* = 1; GA với fitness (K*, X̄) không có K mục tiêu dừng ở K = 2."""
+    """GA đạt K nhỏ nhất và X̄ tối ưu ở K đó. (5, 1, 40 kJ): chỉ 2/120 hoán vị cho K* = 1;
+    GA ngây thơ (fitness (K*, X̄), không có mức K̄) dừng ở K = 2."""
     rng = np.random.default_rng(seed)
     inst = build_instance(rng.uniform(0, P.AREA, (M, 2)), rng.choice(P.PACKET_SIZES, M), 0.25,
                           e_bat=e_bat)

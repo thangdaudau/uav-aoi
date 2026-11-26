@@ -7,10 +7,10 @@ Cá thể là hoán vị của 0..n-1 (tools.cxOrdered của DEAP dùng giá tr�
 nút IoT tương ứng là gen + 1 vì nút 0 là trạm.
 
 Mục tiêu (DEAP so sánh fitness nhiều giá trị theo thứ tự từ điển):
-- "target": K mục tiêu giảm dần; fitness (V_K, K*, X̄), V_K là phần vượt pin khi ép vào
-  K UAV. Tìm K nhỏ nhất rồi X̄ nhỏ nhất với K đó.
-- "lex": fitness (K*, X̄), không có K mục tiêu (đối chứng).
-- "aoi": chỉ X̄, K là số đoạn phép chia cắt ra (mục tiêu của bài báo gốc).
+- "target" (gọi là "GA"): mức K̄ giảm dần; fitness (V_K̄, K*, X̄), V_K̄ là phần vượt pin khi
+  ép vào K̄ UAV. Tìm K nhỏ nhất rồi X̄ nhỏ nhất với K đó.
+- "lex" (đối chứng, gọi là "GA ngây thơ"): fitness (K*, X̄), không có mức K̄.
+- "aoi" (đối chứng, gọi là "GA chỉ X̄"): chỉ X̄, K là số đoạn phép chia cắt ra.
 """
 
 import random
@@ -105,8 +105,8 @@ def _evolve_simple(inst: Instance, split: str, tb: base.Toolbox, pop: int, ngen:
 def _evolve_target(inst: Instance, split: str, tb: base.Toolbox, pop: int, ngen: int,
                    cxpb: float, mutpb: float, g_stall: int,
                    verbose: bool) -> tuple[list[int], list[float]]:
-    """"target": vòng thế hệ như eaSimple, K mục tiêu giảm dần (Summary.md, 3.1a)."""
-    k = 0  # K mục tiêu
+    """"target": vòng thế hệ như eaSimple, mức K̄ giảm dần (Summary.md, 3.1a)."""
+    k = 0  # mức K̄
     best_key = (np.inf, np.inf)  # (K*, X̄) tốt nhất đã gặp
     best: list[int] = []
 
@@ -164,5 +164,5 @@ def _evolve_target(inst: Instance, split: str, tb: base.Toolbox, pop: int, ngen:
                     population[:] = saved
         curve.append(float(best_key[1]))
         if verbose:
-            print(f"gen {gen}: K mục tiêu {k}, tốt nhất (K, X̄) = {best_key}")
+            print(f"gen {gen}: mức K̄ {k}, tốt nhất (K, X̄) = {best_key}")
     return best, curve

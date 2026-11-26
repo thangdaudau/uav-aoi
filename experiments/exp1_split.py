@@ -1,17 +1,17 @@
 """Thí nghiệm 1: so sánh các phép chia trong GA với mục tiêu phân cấp (bài toán một vòng).
 
-Lưới: M x phương pháp mã hóa (ESP32) x topology. Mỗi ô chạy GA với K mục tiêu
-(objective="target") cho phép chia tham lam, cân bằng năng lượng và tối ưu X̄, cộng cấu
-hình của bài báo gốc (chia tham lam, chỉ X̄) và đối chứng fitness (K*, X̄) không có K mục
-tiêu (chia tối ưu X̄); cùng topology, cùng seed GA.
+Kịch bản: M x phương pháp mã hóa (ESP32), mỗi kịch bản nhiều instance. Mỗi instance chạy
+GA (objective="target") với phép chia tham lam, cân bằng năng lượng và tối ưu X̄, cộng hai
+đối chứng: GA chỉ X̄ (objective="aoi", chia tham lam) và GA ngây thơ (objective="lex", chia
+tối ưu X̄); cùng instance, cùng seed GA.
 
     python experiments/exp1_split.py --quick      # chạy thử, ghi vào results/exp1_target_quick/
-    python experiments/exp1_split.py              # đầy đủ, 30 topology
+    python experiments/exp1_split.py              # đầy đủ, 30 instance mỗi kịch bản
 
 Kết quả: results/exp1_target/{runs.csv, convergence.csv, summary.csv, aoi_K_vs_M.png}.
-Mỗi ô chạy xong được ghi nối vào runs.csv/convergence.csv ngay; chạy lại chỉ chạy các cấu
-hình chưa có trong runs.csv (cùng ngen), nên bị ngắt giữa chừng thì chỉ cần chạy lại lệnh cũ.
-Kết quả với fitness chỉ có X̄ (Summary.md mục 5) tái lập bằng bản ở commit 7621a2a.
+Mỗi instance chạy xong được ghi nối vào runs.csv/convergence.csv ngay; chạy lại chỉ chạy các
+cấu hình chưa có trong runs.csv (cùng ngen), nên bị ngắt giữa chừng thì chỉ cần chạy lại lệnh.
+Kết quả với fitness chỉ có X̄ tái lập bằng bản ở commit 7621a2a.
 Xem notes/Summary.md, mục 4.1.
 """
 
@@ -36,7 +36,7 @@ from uavaoi.ga import run_ga
 from uavaoi.instance import make_instance
 
 Row = dict[str, Any]  # một dòng CSV
-Curve = tuple[int, str, int, str, list[float]]  # (M, method, topo, config, X̄ theo thế hệ)
+Curve = tuple[int, str, int, str, list[float]]  # (M, method, inst_id, config, X̄ theo thế hệ)
 
 DEVICE = "ESP32"
 MS = (40, 60, 80, 100, 120)
@@ -45,33 +45,33 @@ CONFIGS = {"paper": ("greedy", "aoi"), "greedy": ("greedy", "target"),
            "lex": ("aoi", "lex")}  # tên -> (split, objective)
 PAIRS = (("greedy", "balanced"), ("greedy", "aoi"), ("balanced", "aoi"))  # so X̄ khi cùng K
 RESULTS = Path(__file__).resolve().parents[1] / "results"
-INT_COLS = ("M", "topo", "K", "ngen")
+INT_COLS = ("M", "inst_id", "K", "ngen")
 FLOAT_COLS = ("aoi", "t_end", "e_min", "e_max", "time")
 COLORS = {"paper": "#888888", "greedy": "#2a78d6", "balanced": "#eb6834", "aoi": "#eda100",
           "lex": "#1baf7a"}
-LABELS = {"paper": "như bài báo (tham lam, chỉ X̄)", "greedy": "GA + chia tham lam",
+LABELS = {"paper": "GA chỉ X̄ + chia tham lam", "greedy": "GA + chia tham lam",
           "balanced": "GA + chia cân bằng", "aoi": "GA + chia tối ưu X̄",
           "lex": "GA ngây thơ + chia tối ưu X̄"}
 
 
-def run_cell(task: tuple[int, str, int, int, tuple[str, ...]]) -> tuple[list[Row], list[Curve]]:
+def run_instance(task: tuple[int, str, int, int, tuple[str, ...]]) -> tuple[list[Row], list[Curve]]:
     """Chạy GA cho các cấu hình trong task."""
-    M, method, topo, ngen, configs = task
-    inst = make_instance(M, P.TAU[DEVICE][method], seed=1000 * M + topo)
-    ga_seed = 100_000 * M + 1000 * P.METHODS.index(method) + topo  # tái lập, chung cho mọi cấu hình
+    M, method, inst_id, ngen, configs = task
+    inst = make_instance(M, P.TAU[DEVICE][method], seed=1000 * M + inst_id)
+    ga_seed = 100_000 * M + 1000 * P.METHODS.index(method) + inst_id  # chung cho mọi cấu hình
     rows: list[Row] = []
     conv: list[Curve] = []
     for config in configs:
         split, objective = CONFIGS[config]
         _, res, curve, elapsed = run_ga(inst, split, seed=ga_seed, ngen=ngen, objective=objective)
-        rows.append(row(M, method, topo, config, ngen, res, elapsed))
-        conv.append((M, method, topo, config, curve))
+        rows.append(row(M, method, inst_id, config, ngen, res, elapsed))
+        conv.append((M, method, inst_id, config, curve))
     return rows, conv
 
 
-def row(M: int, method: str, topo: int, config: str, ngen: int, res: Result,
+def row(M: int, method: str, inst_id: int, config: str, ngen: int, res: Result,
         elapsed: float) -> Row:
-    return dict(M=M, method=method, topo=topo, config=config, ngen=ngen, aoi=res.aoi, K=res.K,
+    return dict(M=M, method=method, inst_id=inst_id, config=config, ngen=ngen, aoi=res.aoi, K=res.K,
                 t_end=res.t_end, e_min=float(res.energies.min()),
                 e_max=float(res.energies.max()), time=elapsed)
 
@@ -110,23 +110,23 @@ def read_runs(path: Path, ngen: int) -> list[Row]:
 
 
 def summarize(rows: list[Row]) -> list[Row]:
-    # (M, method) -> topo -> config -> row
+    # (M, method) -> inst_id -> config -> row
     by: defaultdict[tuple[int, str], dict[int, dict[str, Row]]] = defaultdict(dict)
     for r in rows:
-        by[(r["M"], r["method"])].setdefault(r["topo"], {})[r["config"]] = r
+        by[(r["M"], r["method"])].setdefault(r["inst_id"], {})[r["config"]] = r
     out: list[Row] = []
-    for (M, method), topos in sorted(by.items(), key=lambda kv: (P.METHODS.index(kv[0][1]), kv[0][0])):
-        ts = [t for t in topos.values() if len(t) == len(CONFIGS)]
+    for (M, method), insts in sorted(by.items(), key=lambda kv: (P.METHODS.index(kv[0][1]), kv[0][0])):
+        ts = [t for t in insts.values() if len(t) == len(CONFIGS)]
         s: Row = {"method": method, "M": M, "n": len(ts)}
         for config in CONFIGS:
             for key in ("aoi", "K", "t_end", "e_min", "e_max"):
                 v = np.array([t[config][key] for t in ts], float)
                 s[f"{key}_{config}"] = float(v.mean())  # không làm tròn: bảng làm tròn một lần
             s[f"aoi_std_{config}"] = float(np.std([t[config]["aoi"] for t in ts], ddof=1))
-        # K: cấu hình của bài báo so với K mục tiêu + chia tối ưu X̄
+        # K: GA chỉ X̄ so với GA + chia tối ưu X̄
         s["K_fewer_aoi_vs_paper"] = sum(t["aoi"]["K"] < t["paper"]["K"] for t in ts)
         s["K_more_aoi_vs_paper"] = sum(t["aoi"]["K"] > t["paper"]["K"] for t in ts)
-        # K: có và không có K mục tiêu, cùng phép chia tối ưu X̄
+        # K: GA so với GA ngây thơ, cùng phép chia tối ưu X̄
         s["K_fewer_aoi_vs_lex"] = sum(t["aoi"]["K"] < t["lex"]["K"] for t in ts)
         s["K_more_aoi_vs_lex"] = sum(t["aoi"]["K"] > t["lex"]["K"] for t in ts)
         for a, b in PAIRS:
@@ -170,7 +170,7 @@ def plot(summary: list[Row], path: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--topologies", type=int, default=30)
+    ap.add_argument("--instances", type=int, default=30)
     ap.add_argument("--ngen", type=int, default=1000)
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--ms", type=int, nargs="+", default=list(MS), help="chỉ chạy các M này")
@@ -178,29 +178,29 @@ def main() -> None:
                     help="chỉ chạy các phương pháp mã hóa này")
     ap.add_argument("--configs", nargs="+", default=list(CONFIGS), choices=list(CONFIGS),
                     help="chỉ chạy các cấu hình này; tổng hợp khi đủ mọi cấu hình")
-    ap.add_argument("--quick", action="store_true", help="2 topology, ngen 20")
+    ap.add_argument("--quick", action="store_true", help="2 instance, ngen 20")
     args = ap.parse_args()
     if args.quick:
-        args.topologies, args.ngen = 2, 20
+        args.instances, args.ngen = 2, 20
     out = RESULTS / ("exp1_target_quick" if args.quick else "exp1_target")
     out.mkdir(parents=True, exist_ok=True)
     runs_csv, conv_csv = out / "runs.csv", out / "convergence.csv"
 
-    # chỉ lấy topology < --topologies, để giảm số topology giữa chừng không làm lẫn kết quả
+    # chỉ lấy inst_id < --instances, để giảm số instance giữa chừng không làm lẫn kết quả
     rows = [r for r in read_runs(runs_csv, args.ngen)
-            if r["topo"] < args.topologies and r["M"] in args.ms and r["method"] in args.methods]
-    done = {(r["M"], r["method"], r["topo"], r["config"]) for r in rows}
-    tasks = [(M, method, topo, args.ngen, todo)
-             for M in args.ms for method in args.methods for topo in range(args.topologies)
-             if (todo := tuple(c for c in args.configs if (M, method, topo, c) not in done))]
-    total = len(args.ms) * len(args.methods) * args.topologies
-    print(f"còn {len(tasks)}/{total} ô chưa đủ cấu hình trong {runs_csv}", flush=True)
+            if r["inst_id"] < args.instances and r["M"] in args.ms and r["method"] in args.methods]
+    done = {(r["M"], r["method"], r["inst_id"], r["config"]) for r in rows}
+    tasks = [(M, method, inst_id, args.ngen, todo)
+             for M in args.ms for method in args.methods for inst_id in range(args.instances)
+             if (todo := tuple(c for c in args.configs if (M, method, inst_id, c) not in done))]
+    total = len(args.ms) * len(args.methods) * args.instances
+    print(f"còn {len(tasks)}/{total} instance chưa đủ cấu hình trong {runs_csv}", flush=True)
     with ProcessPoolExecutor(args.workers) as ex:
-        futures = [ex.submit(run_cell, t) for t in tasks]
+        futures = [ex.submit(run_instance, t) for t in tasks]
         for i, fut in enumerate(as_completed(futures), total - len(tasks) + 1):
             r, c = fut.result()
-            # ghi convergence trước, runs sau: runs.csv là nguồn xác định ô nào đã xong
-            append_csv(conv_csv, [dict(M=M, method=me, topo=t, config=cf, gen=g, aoi=v)
+            # ghi convergence trước, runs sau: runs.csv là nguồn xác định instance nào đã xong
+            append_csv(conv_csv, [dict(M=M, method=me, inst_id=t, config=cf, gen=g, aoi=v)
                                   for M, me, t, cf, xs in c for g, v in enumerate(xs)])
             append_csv(runs_csv, r)
             rows += r

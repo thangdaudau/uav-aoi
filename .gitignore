@@ -23,4 +23,7 @@ docs/
 .codegraph-wsl/
 
 # Bỏ qua báo cáo môn học
-report/**
+report/
+
+# Kết quả cũ, không thuộc dự án
+notes/Legacy.md

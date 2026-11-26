@@ -1,20 +1,20 @@
 # UAV-IoT data collection tối ưu AoI
 
-Đồ án môn Tính toán tiến hóa (IT4906). Tối ưu tuổi thông tin (AoI) trung bình khi nhiều UAV thu thập dữ liệu có mã hóa từ các thiết bị IoT, dựa trên bài báo của Tekin (2025). Mô hình bài toán và hướng đóng góp: [notes/Summary.md](notes/Summary.md).
+Đồ án môn Tính toán tiến hóa (IT4906). Tối ưu tuổi thông tin (AoI) trung bình khi nhiều UAV thu thập dữ liệu có mã hóa từ các thiết bị IoT. Mô hình bài toán, tài liệu tham khảo và hướng đóng góp: [notes/Summary.md](notes/Summary.md).
 
 ## Cấu trúc
 
 ```
-notes/          Ghi chú Obsidian (Summary.md: mô hình hóa, đóng góp)
+notes/          Ghi chú Obsidian (Summary.md: mô hình hóa, đóng góp, thí nghiệm)
 docs/           Tài liệu tham khảo: paper/, course/, hoclieu/ (PDF không đưa vào git)
-report/         Báo cáo, slide nộp
+report/         Báo cáo, slide nộp (không đưa vào git)
 src/uavaoi/     Mã nguồn
   params.py       Tham số mô phỏng (Table 2, 3)
-  instance.py     Sinh topology, kích thước gói
+  instance.py     Sinh instance: vị trí nút, kích thước gói
   model.py        Công thức năng lượng, thời gian, AoI
-  split.py        Chia hoán vị thành lộ trình: tham lam / cân bằng
+  split.py        Chia hoán vị thành lộ trình: tham lam / cân bằng / tối ưu X̄
   evaluate.py     Đánh giá lời giải một vòng
-  simulation.py   Mô phỏng nhiều vòng
+  simulation.py   Mô phỏng nhiều vòng (chưa cài)
   ga.py           Giải thuật di truyền (DEAP)
   mip.py          MIP với K cố định (HiGHS qua scipy)
 experiments/    Script chạy thí nghiệm
@@ -49,4 +49,4 @@ python experiments/exp2_mip.py --quick     # chạy thử ~1,5 phút
 python experiments/exp2_mip.py             # Thí nghiệm 2 đầy đủ (~30 phút, 2 tiến trình)
 ```
 
-Kết quả ghi vào `results/exp1_split/`, `results/exp2_mip/`.
+Kết quả ghi vào `results/exp1_target/`, `results/exp2_target/`.

@@ -1,12 +1,14 @@
 """Chia một hoán vị các nút thành lộ trình cho các UAV.
 
-- Phép chia tham lam của [1]: nhồi đầy pin từng UAV theo (17e) rồi mới mở UAV mới.
+- Phép chia tham lam [1]: nhồi đầy pin từng UAV theo (17e) rồi mới mở UAV mới.
 - Phép chia cân bằng năng lượng: giữ K* = số UAV ít nhất, chọn cách chia tối đa năng
   lượng tiêu thụ nhỏ nhất của một UAV (quy hoạch động).
 - Phép chia tối ưu X̄ (đóng góp của đồ án): giữ K*, chọn cách chia có X̄ nhỏ nhất.
+- Phép chia cực tiểu phần vượt pin (min_excess): cắt thành đúng K đoạn, cho phép vượt pin,
+  trả về tổng phần vượt pin nhỏ nhất V_K; chỉ dùng tính fitness của GA, không sinh lộ trình.
 Xem notes/Summary.md, mục 2.6.1 và mục 3.
 
-Mọi phép chia dùng chung tiêu chí khả thi: năng lượng toàn lộ trình 0 -> ... -> 0
+Ba phép chia sinh lộ trình dùng chung tiêu chí khả thi: năng lượng toàn lộ trình 0 -> ... -> 0
 (bay + lơ lửng + truyền thông) không vượt pin UAV, như (A.6), (A.7).
 """
 
@@ -58,7 +60,7 @@ def _greedy_cuts(E: FloatArray, n: int) -> list[int]:
         feasible = np.isfinite(E[i, i + 1:])
         if not feasible[0]:
             raise ValueError(f"nút ở vị trí {i + 1} không thể phục vụ bằng một UAV")
-        # dừng ở nút đầu tiên làm vượt pin, như [1]
+        # dừng ở nút đầu tiên làm vượt pin [1]
         i += len(feasible) if feasible.all() else int(np.argmin(feasible))
         cuts.append(i)
     return cuts
@@ -86,7 +88,7 @@ def min_excess(inst: Instance, perm: IntArray, K: int) -> float:
 
 
 def greedy_split(inst: Instance, perm: IntArray) -> list[IntArray]:
-    """Phép chia tham lam của [1]: trả về danh sách lộ trình (mảng nút)."""
+    """Phép chia tham lam [1]: trả về danh sách lộ trình (mảng nút)."""
     E = route_energy_matrix(inst, perm)
     return _cuts_to_routes(perm, _greedy_cuts(E, len(perm)))
 
