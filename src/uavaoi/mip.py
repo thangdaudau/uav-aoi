@@ -1,15 +1,14 @@
 """MIP cho bài toán một vòng với K cố định, giải bằng HiGHS (scipy.optimize.milp).
 
-Mô hình VRP (A.1)-(A.11) ở notes/Summary.md, mục 2.6, viết dưới dạng hai chỉ số:
-các UAV giống nhau nên x_ij = 1 nếu có một UAV bay thẳng từ i đến j, thay cho x_ij^u.
-Mỗi nút được ghé đúng một lần nên mỗi nút có một mốc thời gian t_i và một năng lượng
-tích lũy e_i (năng lượng UAV đã tiêu thụ khi xong nút i, tính từ lúc rời trạm).
+Mô hình VRP hai chỉ số (A.1)-(A.8) ở notes/Summary.md, mục 2.6: x_ij = 1 nếu một UAV bay
+thẳng từ i đến j; t_i là mốc thời gian (T_i trong Summary), e_i là năng lượng UAV đã tiêu thụ
+khi xong nút i; tham số K là K̄ trong (A.3).
 
-- Luồng: mỗi nút IoT có đúng một cung vào, một cung ra; tối đa K cung rời trạm.
-- Thời gian (A.5a), (A.5b): t_j = t_i + d_ij/v + T_hov_j trên cung được dùng (Big-M).
-- Năng lượng (A.9): e_j >= e_i + E_ij + E_srv_j trên cung được dùng, e_i + E_i0 <= pin.
-- t_end >= t_i + d_i0/v với mọi i: lộ trình qua i về trạm không sớm hơn bay thẳng
-  từ i về trạm (bất đẳng thức tam giác), dấu bằng ở nút cuối của lộ trình dài nhất.
+- Luồng (A.2), (A.3): mỗi nút IoT có đúng một cung vào, một cung ra; tối đa K cung rời trạm.
+- Thời gian (A.4): t_j = t_i + d_ij/v + T_hov_j trên cung được dùng (Big-M theo từng cung).
+- t_end (A.5): t_end >= t_i + d_i0/v với mọi i.
+- Năng lượng (A.6), (A.7): e_j >= e_i + E_ij + E_srv_j trên cung được dùng, e_i + E_i0 <= pin
+  (cận của e_i đặt trong bounds).
 """
 
 import time
@@ -105,23 +104,23 @@ def solve_mip(inst: Instance, K: int, time_limit: float = 60.0,
         c = T[i, j] + hov[j]
         if i == 0:  # t_0 = 0; chiều >= đã có trong cận dưới t_lo
             m = t_hi[j] - c
-            rows.add({ti(j): 1.0, k: m}, -np.inf, c + m)  # (A.5b)
+            rows.add({ti(j): 1.0, k: m}, -np.inf, c + m)  # (A.4), chiều <=
             continue
         m = t_hi[i] + c - t_lo[j]
-        rows.add({ti(j): 1.0, ti(i): -1.0, k: -m}, c - m, np.inf)  # (A.5a)
+        rows.add({ti(j): 1.0, ti(i): -1.0, k: -m}, c - m, np.inf)  # (A.4), chiều >=
         m = t_hi[j] - t_lo[i] - c
-        rows.add({ti(j): 1.0, ti(i): -1.0, k: m}, -np.inf, c + m)  # (A.5b)
+        rows.add({ti(j): 1.0, ti(i): -1.0, k: m}, -np.inf, c + m)  # (A.4), chiều <=
         ce = Ef[i, j] + s[j]
         m = e_hi[i] + ce - e_lo[j]
-        rows.add({ei(j): 1.0, ei(i): -1.0, k: -m}, ce - m, np.inf)  # (A.9)
+        rows.add({ei(j): 1.0, ei(i): -1.0, k: -m}, ce - m, np.inf)  # (A.6)
     for i in S:
-        rows.add({tend: 1.0, ti(i): -1.0}, T[i, 0], np.inf)
+        rows.add({tend: 1.0, ti(i): -1.0}, T[i, 0], np.inf)  # (A.5)
 
     lb = np.zeros(nv)
     ub = np.ones(nv)
     for i in S:
         lb[ti(i)], ub[ti(i)] = t_lo[i], t_hi[i]
-        lb[ei(i)], ub[ei(i)] = e_lo[i], e_hi[i]
+        lb[ei(i)], ub[ei(i)] = e_lo[i], e_hi[i]  # (A.7)
     ub[tend] = t_max
     cost = np.zeros(nv)  # (A.1): X̄ = t_end - (1/n) Σ t_i
     cost[tend] = 1.0

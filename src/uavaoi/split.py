@@ -7,7 +7,7 @@
 Xem notes/Summary.md, mục 2.6.1 và mục 3.
 
 Mọi phép chia dùng chung tiêu chí khả thi: năng lượng toàn lộ trình 0 -> ... -> 0
-(bay + lơ lửng + truyền thông) không vượt pin UAV, tức (A.9).
+(bay + lơ lửng + truyền thông) không vượt pin UAV, như (A.6), (A.7).
 """
 
 from collections.abc import Callable
@@ -152,8 +152,8 @@ def _max_sum(W: FloatArray, K: int) -> tuple[float, IntArray]:
 def aoi_split(inst: Instance, perm: IntArray) -> list[IntArray]:
     """Phép chia tối ưu X̄: K* đoạn liên tiếp khả thi pin, cực tiểu X̄ = t_end - ΣT/n.
 
-    Với mỗi ngưỡng τ của t_end, G(τ) = max ΣT trên các cách chia có mọi D <= τ (quy hoạch
-    động). X̄ tối ưu = min_τ [τ - G(τ)/n], τ chạy trên các giá trị D. G không giảm theo τ nên
+    Với mỗi ngưỡng θ của t_end, G(θ) = max ΣT trên các cách chia có mọi D <= θ (quy hoạch
+    động). X̄ tối ưu = min_θ [θ - G(θ)/n], θ chạy trên các giá trị D. G không giảm theo θ nên
     trên đoạn ứng viên (a, b) có cận dưới a - G(b)/n; nhánh cận trên các đoạn đó.
     """
     n = len(perm)
@@ -161,7 +161,7 @@ def aoi_split(inst: Instance, perm: IntArray) -> list[IntArray]:
     K = len(_greedy_cuts(E, n)) - 1
     D, S = route_time_matrices(inst, perm)
     ok = np.isfinite(E)
-    # τ nhỏ nhất có cách chia khả thi: min_cách chia max D (quy hoạch động min-max)
+    # θ nhỏ nhất có cách chia khả thi: min_cách chia max D (quy hoạch động min-max)
     f = np.full(n + 1, np.inf)
     f[0] = -np.inf
     Dok = np.where(ok, D, np.inf)
@@ -170,7 +170,7 @@ def aoi_split(inst: Instance, perm: IntArray) -> list[IntArray]:
     tau_min = float(f[n])
     g_lo, _ = _max_sum(np.where(ok & (D <= tau_min), S, -np.inf), K)
     g_hi, _ = _max_sum(np.where(ok, S, -np.inf), K)
-    # τ > tau_min + (g_hi - g_lo)/n cho τ - G(τ)/n > tau_min - g_lo/n: không cần xét
+    # θ > tau_min + (g_hi - g_lo)/n cho θ - G(θ)/n > tau_min - g_lo/n: không cần xét
     cand = np.unique(D[ok])
     cand = cand[(cand >= tau_min) & (cand <= tau_min + (g_hi - g_lo) / n + 1e-9)]
 

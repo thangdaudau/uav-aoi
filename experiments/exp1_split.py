@@ -49,9 +49,9 @@ INT_COLS = ("M", "topo", "K", "ngen")
 FLOAT_COLS = ("aoi", "t_end", "e_min", "e_max", "time")
 COLORS = {"paper": "#888888", "greedy": "#2a78d6", "balanced": "#eb6834", "aoi": "#eda100",
           "lex": "#1baf7a"}
-LABELS = {"paper": "như bài báo (tham lam, chỉ X̄)", "greedy": "K mục tiêu + chia tham lam",
-          "balanced": "K mục tiêu + chia cân bằng", "aoi": "K mục tiêu + chia tối ưu X̄",
-          "lex": "fitness (K*, X̄) + chia tối ưu X̄"}
+LABELS = {"paper": "như bài báo (tham lam, chỉ X̄)", "greedy": "GA + chia tham lam",
+          "balanced": "GA + chia cân bằng", "aoi": "GA + chia tối ưu X̄",
+          "lex": "GA ngây thơ + chia tối ưu X̄"}
 
 
 def run_cell(task: tuple[int, str, int, int, tuple[str, ...]]) -> tuple[list[Row], list[Curve]]:
@@ -121,8 +121,8 @@ def summarize(rows: list[Row]) -> list[Row]:
         for config in CONFIGS:
             for key in ("aoi", "K", "t_end", "e_min", "e_max"):
                 v = np.array([t[config][key] for t in ts], float)
-                s[f"{key}_{config}"] = round(float(v.mean()), 2)
-            s[f"aoi_std_{config}"] = round(float(np.std([t[config]["aoi"] for t in ts], ddof=1)), 2)
+                s[f"{key}_{config}"] = float(v.mean())  # không làm tròn: bảng làm tròn một lần
+            s[f"aoi_std_{config}"] = float(np.std([t[config]["aoi"] for t in ts], ddof=1))
         # K: cấu hình của bài báo so với K mục tiêu + chia tối ưu X̄
         s["K_fewer_aoi_vs_paper"] = sum(t["aoi"]["K"] < t["paper"]["K"] for t in ts)
         s["K_more_aoi_vs_paper"] = sum(t["aoi"]["K"] > t["paper"]["K"] for t in ts)
@@ -134,7 +134,7 @@ def summarize(rows: list[Row]) -> list[Row]:
             xa = np.array([t[a]["aoi"] for t in same])
             xb = np.array([t[b]["aoi"] for t in same])
             s[f"sameK_{a}_{b}"] = len(same)
-            s[f"gain_pct_{a}_{b}"] = round(float(np.mean((xa - xb) / xa * 100)), 2) if same else np.nan
+            s[f"gain_pct_{a}_{b}"] = float(np.mean((xa - xb) / xa * 100)) if same else np.nan
             s[f"wins_{a}_{b}"] = int(np.sum(xb < xa - 1e-9))
             # kiểm định hạng có dấu Wilcoxon theo cặp (hai phía); cần có cặp khác nhau
             s[f"p_{a}_{b}"] = (float(wilcoxon(xa, xb).pvalue) if np.any(np.abs(xa - xb) > 1e-9)

@@ -45,8 +45,8 @@ RESULTS = Path(__file__).resolve().parents[1] / "results"
 INT_COLS = ("e_bat_kj", "M", "topo", "ngen", "K", "optimal", "infeasible")
 FLOAT_COLS = ("aoi", "lower_bound", "gap", "time")
 COLORS = {"greedy": "#2a78d6", "balanced": "#eb6834", "aoi": "#eda100", "lex": "#888888"}
-LABELS = {"greedy": "K mục tiêu + chia tham lam", "balanced": "K mục tiêu + chia cân bằng",
-          "aoi": "K mục tiêu + chia tối ưu X̄", "lex": "fitness (K*, X̄) + chia tối ưu X̄"}
+LABELS = {"greedy": "GA + chia tham lam", "balanced": "GA + chia cân bằng",
+          "aoi": "GA + chia tối ưu X̄", "lex": "GA ngây thơ + chia tối ưu X̄"}
 
 Task = tuple[int, int, str, int, int, float, tuple[str, ...], bool]
 

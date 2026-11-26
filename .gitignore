@@ -21,3 +21,6 @@ docs/
 # Index CodeGraph (cục bộ, tự sinh)
 .codegraph/
 .codegraph-wsl/
+
+# Bỏ qua báo cáo môn học
+report/**
