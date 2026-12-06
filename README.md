@@ -17,7 +17,7 @@ src/uavaoi/     Mã nguồn
   aco.py          Thuật toán đàn kiến MAX-MIN (MMAS)
   local_search_op.py  Local search của ACO: 2-opt, Relocate, Swap
   nn.py           Lời giải nearest-neighbor khởi đầu cho ACO
-  nsgaii.py       NSGA-II cho (X̄, K) (chưa cài)
+  nsgaii.py       NSGA-II cho (K, X̄) (chưa cài)
   mip.py          MIP với K cố định (HiGHS qua scipy)
 experiments/    Script chạy thí nghiệm
 tests/          Kiểm thử

@@ -605,7 +605,7 @@ MMAS(S_a, chia):
 	trả về bs nếu bs đạt mức K̄ (phần vượt pin bằng 0), ngược lại bs_ok
 ```
 
-### 3.2 Giải pháp khác: NSGA-II (Non-dominated Sorting Genetic Algorithm II) cho $(\overline{X}, K)$
+### 3.2 Giải pháp khác: NSGA-II (Non-dominated Sorting Genetic Algorithm II) cho $(K, \overline{X})$
 
 **Đánh đổi giữa số UAV và $\overline{X}$.** Hai mục tiêu là dùng ít UAV và có $\overline{X}$ thấp. Với cùng một hoán vị, mọi cách cắt thành tối đa $K$ lộ trình vẫn là một cách cắt hợp lệ khi được dùng tối đa $K + 1$ UAV, nên $\overline{X}$ tốt nhất khi cho thêm một UAV không cao hơn. Vì vậy bớt một UAV chỉ có thể giữ nguyên hoặc làm $\overline{X}$ tăng, còn muốn $\overline{X}$ thấp hơn thì phải dùng thêm UAV: hai mục tiêu ngược nhau. Ví dụ với instance CP-ABE-BSW, $M = 6$, pin 100 kJ, $\ell = 0$ (mục 4), giải bằng MIP (3.1b): tối đa 1 UAV cho $\overline{X} = 86{,}0$ s; tối đa 2 UAV cho $60{,}8$ s; tối đa 3 UAV vẫn cho $60{,}8$ s, vì lời giải tốt nhất chỉ dùng 2 UAV.
 
@@ -770,7 +770,7 @@ TODO:
 
 TODO:
 
-- Vẽ mặt Pareto $(\overline{X}, K)$ cho từng kịch bản $(M, \text{phương pháp mã hóa})$; đặt các lời giải của GA với mục tiêu phân cấp lên cùng hình.
+- Vẽ mặt Pareto $(K, \overline{X})$ cho từng kịch bản $(M, \text{phương pháp mã hóa})$; đặt các lời giải của GA với mục tiêu phân cấp lên cùng hình.
 - Tính hypervolume; trả lời câu hỏi thêm một UAV thì $\overline{X}$ giảm được bao nhiêu.
 
 ### 4.5 Thí nghiệm 5: thiết bị RE-Mote
