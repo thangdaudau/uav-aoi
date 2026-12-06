@@ -87,6 +87,27 @@ def min_excess(inst: Instance, perm: IntArray, K: int) -> float:
     return float(f[n])
 
 
+def min_excess_split(inst: Instance, perm: IntArray, K: int) -> list[IntArray]:
+    """Các đoạn của cách chia đạt V_K (min_excess): min(K, n) đoạn khác rỗng, cho phép vượt pin.
+
+    Dùng cho local search của ACO khi con kiến chưa đạt mức K̄ (Summary.md, 3.1c).
+    """
+    n = len(perm)
+    over = np.maximum(segment_energy(inst, perm) - inst.e_bat, 0.0)
+    over[np.isnan(over)] = np.inf
+    f = np.full(n + 1, np.inf)
+    f[0] = 0.0
+    args: list[IntArray] = []
+    for _ in range(min(K, n)):
+        cand = f[:, None] + over
+        args.append(cand.argmin(axis=0))
+        f = cand.min(axis=0)
+    cuts = [n]
+    for arg in reversed(args):
+        cuts.append(int(arg[cuts[-1]]))
+    return _cuts_to_routes(perm, cuts[::-1])
+
+
 def greedy_split(inst: Instance, perm: IntArray) -> list[IntArray]:
     """Phép chia tham lam [1]: trả về danh sách lộ trình (mảng nút)."""
     E = route_energy_matrix(inst, perm)

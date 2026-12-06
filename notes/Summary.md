@@ -108,6 +108,9 @@ Trong đó:
 Khi UAV đến đúng tọa độ phía trên nút IoT $i$, nó giữ trạng thái lơ lửng tại chỗ để duy trì kênh truyền tầm nhìn thẳng (LOS) trong khoảng thời gian $T_i^{\text{hov}}$:
 
 $$E_{i}^{\text{hov}} = (P_0 + P_{\text{ind}}) \times T_i^{\text{hov}} \quad (6)$$
+Trong đó:
+
+- $P_0$ và $P_{\text{ind}}$  lần lượt là công suất tiêu hao do profin cánh và công suất cảm ứng khi lơ lửng, đã xác định ở mục năng lượng bay thẳng trên.
 
 Thời gian lơ lửng $T_i^{\text{hov}}$ bao gồm tổng thời gian thiết bị IoT tiến hành mã hóa dữ liệu ($T_i^{\text{enc}}$) và thời gian truyền tải gói tin qua không gian vô tuyến ($T_i^{\text{com}}$):
 
@@ -277,21 +280,18 @@ Mô hình này không biểu diễn tường minh thứ tự ghé thăm, và kh�
 
 **Cách sinh $K$ (chia tham lam) [1]:** mỗi cá thể là một hoán vị các thiết bị. Duyệt hoán vị từ đầu, UAV hiện tại nhận thêm nút kế tiếp chừng nào còn thỏa (17e); khi không thỏa, UAV quay về trạm và một UAV mới được mở cho nút đó. $K$ là số đoạn chia được, tức $K$ là **đầu ra** phụ thuộc hoán vị.
 
-Mục tiêu ngầm của phép chia này là **dùng cạn pin của mỗi UAV trước khi mở UAV mới**, tức tối thiểu số UAV cho một thứ tự cho trước. (Một đoạn con của lộ trình khả thi vẫn khả thi, do bất đẳng thức tam giác, nên chia tham lam cho số đoạn ít nhất ứng với hoán vị đó.) Phép chia **không xét đến $\overline{X}$**:
-
-Với cùng $K$, các UAV đầu bị nhồi đầy còn UAV cuối có thể rất ngắn, nên các lộ trình lệch nhau; $t_{\text{end}}$ do lộ trình dài nhất quyết định nên lớn, làm $\overline{X}$ tăng.
+Mục tiêu ngầm của phép chia này là **dùng cạn pin của mỗi UAV trước khi mở UAV mới**, tức tối thiểu số UAV cho một thứ tự cho trước. (Một đoạn con của lộ trình khả thi vẫn khả thi, do bất đẳng thức tam giác, nên chia tham lam cho số đoạn ít nhất ứng với hoán vị đó.) Phép chia **không xét đến $\overline{X}$**.
 
 **Phê bình.** Mô hình gốc sát thực tế: độ trễ mã hóa ABE lấy từ số đo trên thiết bị thật, năng lượng UAV theo mô hình rotor, giới hạn pin ở cả UAV lẫn thiết bị IoT, mô phỏng nhiều vòng đến khi nút cạn năng lượng [1]. Phần tối ưu thì sai so với chính mục tiêu đặt ra, "tối thiểu AoI với số UAV tối thiểu" [1]:
 
 - $K$ không có trong mô hình (17) và không được tối ưu ở bất kỳ đâu. Hàm mục tiêu (17a) chỉ có $\overline{X}$.
 - (17) không có biến thứ tự ghé thăm, nên không tính được $T_i$ theo (15). Đây không phải một mô hình tối ưu đầy đủ của chính bài toán được đặt ra; toàn bộ phần thứ tự và $K$ nằm ngầm trong thuật toán.
 - $K$ là số đoạn mà phép chia tham lam cắt ra từ hoán vị có $\overline{X}$ tốt nhất: ít UAV nhất cho **một thứ tự**, không phải ít UAV nhất cho **bài toán**. Hàm mục tiêu vì vậy lấp lửng, không tối ưu $K$ mà cũng không tối ưu $\overline{X}$:
-    - **Dùng thừa UAV.** Ở cả 300 instance (bài toán một vòng sinh ngẫu nhiên, mục 4) của 4.1, **GA chỉ $\overline{X}$** (chia tham lam, fitness chỉ có $\overline{X}$ như CSA [1]; 3.1a) dùng nhiều UAV hơn lời giải của GA (3.1a), trung bình thừa 1,1–3,1 UAV.
-    - **Dùng thừa UAV mà AoI còn tệ hơn.** Ở pin 40 kJ, CP-ABE-BSW, $M = 7$, instance $\ell = 8$ (đánh số như mục 4), lời giải của GA chỉ $\overline{X}$ dùng 4 UAV với $\overline{X} = 78{,}0$ s, trong khi MIP chứng minh 3 UAV là ít nhất và tối ưu với 3 UAV là $72{,}2$ s. Ở NoEnc, $M = 40$, GA chỉ $\overline{X}$ dùng trung bình 2,33 UAV với $\overline{X} = 169{,}8$ s, trong khi 1 UAV đủ cho cả 15 instance với $\overline{X} = 142{,}6$ s (4.1).
+    - **Dùng thừa UAV mà AoI còn tệ hơn.** Ở pin 40 kJ, CP-ABE-BSW, $M = 7$, instance (bài toán một vòng sinh ngẫu nhiên, mục 4) $\ell = 8$, lời giải của **GA chỉ $\overline{X}$** (chia tham lam, fitness chỉ có $\overline{X}$ như CSA [1]; 3.1a) dùng 4 UAV với $\overline{X} = 78{,}0$ s, trong khi MIP chứng minh 3 UAV là ít nhất và tối ưu với 3 UAV là $72{,}2$ s.
     - **Chặn lời giải tốt.** Một hoán vị chỉ được đánh giá ở đúng số UAV ít nhất của nó; lời giải tốt nhất ở số UAV mà bộ tìm kiếm chọn có thể không bao giờ được xét. Ví dụ ở pin 40 kJ, NoEnc, $M = 5$, instance $\ell = 8$: hai lộ trình $0 \to 2 \to 4 \to 1 \to 0$ (20,8 kJ) và $0 \to 5 \to 3 \to 0$ (15,7 kJ) cho $\overline{X} = 52{,}1$ s, tối ưu với tối đa 2 UAV theo MIP. Hai hoán vị nối hai lộ trình này, $(2, 4, 1, 5, 3)$ và $(5, 3, 2, 4, 1)$, chỉ tốn 31,1 kJ và 31,7 kJ, một UAV bay hết được, nên phép chia chỉ cắt mỗi hoán vị thành 1 đoạn ($\overline{X} = 75{,}3$ s và $76{,}6$ s); lời giải 52,1 s không bao giờ được đánh giá.
 - Các cặp $(K, \overline{X})$ trong các hình kết quả gốc [1, Fig. 2–5] vì vậy không cho biết số UAV cần thiết, cũng không cho biết AoI tốt nhất đạt được với số UAV đó.
 
-Đồ án dùng mục tiêu phân cấp (2.6.4): $K$ nhỏ nhất trước, rồi $\overline{X}$ nhỏ nhất với $K$ đó; giải mã bằng phép chia tối ưu $\overline{X}$ (đóng góp), với phép chia tham lam làm baseline và phép chia cân bằng năng lượng làm cấu hình so sánh (mục 3).
+Đồ án dùng mục tiêu phân cấp (2.6.4): $K$ nhỏ nhất trước, rồi $\overline{X}$ nhỏ nhất với $K$ đó; giải mã bằng phép chia tối ưu $\overline{X}$ (đóng góp), với phép chia tham lam làm baseline và phép chia cân bằng năng lượng làm đối chứng (mục 3).
 
 Các mục 2.6.2–2.6.7 dưới đây là **phần bổ sung của nhóm**, không có trong mô hình gốc: phát biểu bài toán một vòng dưới dạng bài toán định tuyến nhiều phương tiện (Vehicle Routing Problem - VRP) hai chỉ số [2], làm rõ các ràng buộc thứ tự và thời gian. Mô hình (A.1)–(A.8) cho $\overline{X}$ nhỏ nhất với số UAV tối đa cho trước; mục tiêu phân cấp dùng mô hình này với $K$ nhỏ nhất khả thi (2.6.4).
 
@@ -407,13 +407,13 @@ Thuật toán di truyền (Genetic Algorithm - GA) giải bài toán **một vò
 | Lai ghép   | Order crossover (OX), $p_c = 0{,}8$                                                                                                                             | `tools.cxOrdered`                                                           |
 | Đột biến   | đảo đoạn (inversion), $p_m = 0{,}2$                                                                                                                             | `tools.mutInversion`                                                        |
 | Chọn lọc   | tournament, kích thước 3                                                                                                                                        | `tools.selTournament(tournsize=3)`                                          |
-| Thuật toán | GA thế hệ (generational), 1000 thế hệ (bằng maxIt của CSA [1, Alg. 1]); lưu lời giải tốt nhất từng gặp                                                                      | thân vòng như `algorithms.eaSimple`: `algorithms.varAnd` + chọn lọc         |
+| Thuật toán | GA thế hệ (generational), 1000 thế hệ (bằng maxIt của CSA [1, Alg. 1]); lưu lời giải tốt nhất từng gặp                                                          | thân vòng như `algorithms.eaSimple`: `algorithms.varAnd` + chọn lọc         |
 | Ghi log    | mỗi thế hệ: $\overline{X}$ của lời giải tốt nhất đã gặp                                                                                                         |                                                                             |
 
 Giải thích các lựa chọn:
 
 - **Fitness.** Bộ ba $(V_{\bar K}, K^*, \overline{X})$ với trọng số $(-1, -1, -1)$, định nghĩa bên dưới; DEAP so sánh fitness nhiều giá trị theo thứ tự từ điển, nên ít UAV hơn thắng trước, cùng số UAV thì $\overline{X}$ nhỏ hơn thắng, đúng với (A.0), (A.1).
-- **Biểu diễn.** Cá thể là một hoán vị, cùng kiểu với ví dụ bài toán người du lịch (Travelling Salesman Problem - TSP) của DEAP và với cá thể của CSA. Hoán vị chỉ mã hóa thứ tự; cách chia thành các lộ trình (từ đó có $K$) do phép chia quyết định khi giải mã. Do `cxOrdered` dùng giá trị gen làm chỉ số mảng, cá thể là hoán vị của $0..n-1$, gen $g$ ứng với nút $g+1$ (nút $0$ là trạm).
+- **Biểu diễn.** Cá thể là một hoán vị, cùng kiểu với ví dụ bài toán người du lịch (Travelling Salesman Problem - TSP) của DEAP và với cá thể của CSA. Hoán vị chỉ mã hóa thứ tự; cách chia thành các lộ trình (từ đó có $K$) do phép chia quyết định khi giải mã.
 - **Lai ghép OX** giữ một đoạn liên tiếp của cha và thứ tự tương đối của các nút còn lại theo mẹ. Phép chia cắt hoán vị thành các đoạn liên tiếp nên đoạn con được bảo toàn có thể giữ nguyên cả một lộ trình tốt.
 - **Đột biến đảo đoạn** đảo ngược thứ tự giữa hai vị trí ngẫu nhiên, tương đương một bước 2-opt (thay hai cạnh của lộ trình bằng hai cạnh nối chéo); đây cũng là phép đột biến đảo ngược của CSA.
 - **Vòng thế hệ** như `eaSimple`: thay toàn bộ quần thể mỗi thế hệ (không giữ cá thể ưu tú); lời giải được báo cáo là lời giải tốt nhất từng gặp ở mức $K$ nhỏ nhất đạt được.
@@ -424,11 +424,11 @@ $$\text{hoán vị } \pi \;\xrightarrow{\text{phép chia}}\; \{\text{lộ trình
 
 Có ba phép chia: **chia tham lam** [1] (2.6.1), **chia cân bằng năng lượng** và **chia tối ưu $\overline{X}$** (các mục dưới). Với cùng fitness, phần còn lại của GA giữ nguyên, nên khác biệt về kết quả giữa ba phép chia đến từ phép chia.
 
-Cả ba phép chia dùng cùng một tiêu chí: năng lượng toàn lộ trình $0 \to \dots \to 0$ (bay, lơ lửng, truyền thông) không vượt $E_{\text{battery}}^{\text{UAV}}$, như (A.6), (A.7). $K^*$ của một hoán vị là số đoạn ít nhất khi cắt hoán vị thành các đoạn liên tiếp mà mỗi đoạn không vượt pin; giá trị này bằng số đoạn của phép chia tham lam (2.6.1). Năng lượng $E(i+1..j)$ của mọi đoạn $\pi_{i+1..j}$ được tính một lần dưới dạng ma trận bằng tổng tiền tố, rồi dùng chung cho cả ba phép chia.
+Cả ba phép chia dùng cùng một tiêu chí: năng lượng toàn lộ trình $0 \to \dots \to 0$ (bay, lơ lửng, truyền thông) không vượt $E_{\text{battery}}^{\text{UAV}}$, như (A.6), (A.7). $K^*$ của một hoán vị là số đoạn ít nhất khi cắt hoán vị thành các đoạn liên tiếp mà mỗi đoạn không vượt pin; giá trị này bằng số đoạn của phép chia tham lam (2.6.1).
 
 ##### Phép chia cân bằng năng lượng
 
-Giữ $K^*$ đoạn, chỉ thay cách chia hoán vị thành các lộ trình. Phép chia là bài toán con bên trong hàm đánh giá, và $\overline{X}$ không tham gia bài toán con này.
+Giữ $K^*$ đoạn, chỉ thay cách chia hoán vị thành các lộ trình.
 
 Với hoán vị $\pi$ gồm $n$ nút, trong các cách chia thành đúng $K^*$ đoạn liên tiếp khả thi, chọn cách **tối đa năng lượng tiêu thụ nhỏ nhất của một UAV**:
     $$\max \; \min_{u = 1, \dots, K^*} E_u \quad \text{s.t.} \quad E_u \le E_{\text{battery}}^{\text{UAV}}, \; \forall u$$
@@ -436,23 +436,15 @@ Với hoán vị $\pi$ gồm $n$ nút, trong các cách chia thành đúng $K^*$
 
 Ý nghĩa: phép chia tham lam nhồi đầy các UAV đầu và để UAV cuối nhận phần còn lại; phép chia cân bằng phân tải đều giữa $K^*$ UAV. Với tham số ở 2.7, công suất bay $P_{\text{flg}} \approx 178$ W (theo (4)) và công suất lơ lửng $P_{\text{hov}} = P_0 + P_{\text{ind}} \approx 168$ W gần bằng nhau, nên năng lượng của một UAV gần tỉ lệ với thời gian lộ trình và cân bằng năng lượng gần như là cân bằng thời gian.
 
-Cài đặt bằng quy hoạch động trên các đoạn liên tiếp:
-$$F[k][j] = \max_{\substack{i < j \\ E(i+1..j) \le E_{\text{battery}}^{\text{UAV}}}} \min\big( F[k-1][i], \; E(i+1..j) \big)$$
-với $F[0][0] = +\infty$, các trạng thái không đạt được bằng $-\infty$, và đáp án là $F[K^*][n]$ (truy vết để lấy các điểm cắt). $E(i+1..j)$ là năng lượng lộ trình $0 \to \pi_{i+1} \to \dots \to \pi_j \to 0$, tính trong $O(1)$ bằng tổng tiền tố (năng lượng bay giữa các nút liên tiếp, năng lượng lơ lửng và truyền thông) cộng hai chặng ra/về trạm. Độ phức tạp $O(K^* n^2)$ cho mỗi lần đánh giá; vì được gọi trong mọi lần đánh giá nên được vector hóa bằng numpy: mỗi tầng $k$ là một phép $\min$/$\max$ trên ma trận $(n+1) \times (n+1)$ (`src/uavaoi/split.py`).
+**Vai trò: đối chứng.** Các lộ trình dài gần bằng nhau thì lộ trình dài nhất thường ngắn hơn khi chia tham lam, nên UAV cuối cùng về trạm sớm hơn: phép chia này kéo $t_{\text{end}}$ xuống nhưng không xét thời điểm lấy dữ liệu $T_i$ của từng nút, trong khi $\overline{X} = t_{\text{end}} - \frac{1}{n} \sum_i T_i$ (2.5). Đặt cạnh phép chia tối ưu $\overline{X}$, nó cho biết riêng việc chia đều tải đã đủ để giảm $\overline{X}$ hay phải tối ưu đúng $\overline{X}$ (kết quả ở 4.1).
+
+Triển khai bằng quy hoạch động trên các đoạn liên tiếp của hoán vị (`balanced_split` trong `src/uavaoi/split.py`).
 
 ##### Phép chia tối ưu $\overline{X}$
 
 Phép chia tối ưu đúng hàm mục tiêu của bài toán, như phép chia trong GA cho VRP [5] và cho bài toán tối thiểu tổng thời điểm đến [6]. Trong các cách chia thành đúng $K^*$ đoạn khả thi pin, chọn cách có $\overline{X}$ nhỏ nhất (`aoi_split`).
 
-Với đoạn $\pi_{i+1..j}$ làm một lộ trình, ký hiệu $B(i, j)$ là thời điểm UAV về trạm và $Q(i, j)$ là tổng $T_m$ theo (15) của các nút trong đoạn. Mọi UAV xuất phát cùng lúc nên $T_m$ chỉ phụ thuộc lộ trình chứa nó, và
-$$\overline{X} = \max_{u} B_u - \frac{1}{n} \sum_{u} Q_u .$$
-$B$ và $Q$ của mọi đoạn tính một lần dưới dạng ma trận bằng tổng tiền tố, như $E(i+1..j)$.
-
-Số hạng thứ hai tách được theo lộ trình, số hạng thứ nhất thì không. Với mỗi ngưỡng $\theta$ của $t_{\text{end}}$:
-$$G(\theta) = \max \sum_u Q_u \quad \text{trên các cách chia thành } K^* \text{ đoạn khả thi pin có mọi } B_u \le \theta,$$
-tính bằng quy hoạch động $F[k][j] = \max_{i < j,\, B(i,j) \le \theta,\, E(i+1..j) \le E_{\text{battery}}^{\text{UAV}}} \big(F[k-1][i] + Q(i, j)\big)$ trong $O(K^* n^2)$. Khi đó $\overline{X}^* = \min_\theta \big(\theta - G(\theta)/n\big)$, với $\theta$ chạy trên các giá trị $B(i, j)$, và cách chia đạt $G$ tại $\theta$ tối ưu là lời giải.
-
-$G$ không giảm theo $\theta$, nên trên một khoảng ứng viên $(a, b)$ mọi $\theta$ đều có $\theta - G(\theta)/n \ge a - G(b)/n$. Phép chia duyệt các khoảng theo nhánh cận: tính $G$ ở hai đầu, bỏ khoảng nếu cận dưới không nhỏ hơn $\overline{X}$ tốt nhất đã có, ngược lại chia đôi. Ứng viên giới hạn trong $[\theta_{\min}, \; \theta_{\min} + (G(\infty) - G(\theta_{\min}))/n]$, với $\theta_{\min}$ là giá trị nhỏ nhất của $\max_u B_u$ trên các cách chia khả thi (quy hoạch động min–max). Ở $M = 40$–$120$, một lần gọi mất 0,45–3,2 ms, chậm hơn phép chia cân bằng năng lượng 4,5–8 lần (`experiments/bench_split.py`).
+Triển khai bằng quy hoạch động trên các đoạn liên tiếp, kết hợp nhánh cận theo ngưỡng của $t_{\text{end}}$. Ở $M = 40$–$120$, một lần gọi mất 0,45–3,2 ms, chậm hơn phép chia cân bằng năng lượng 4,5–8 lần (`experiments/bench_split.py`).
 
 **Khớp với mục tiêu phân cấp.** Mọi lời giải dùng $K_{\min}$ UAV đều biểu diễn được: nối các lộ trình của nó thành một hoán vị, hoán vị này cắt được thành $K_{\min}$ đoạn khả thi nên $K^* \le K_{\min}$, và $K^* \ge K_{\min}$ vì $K_{\min}$ nhỏ nhất trên toàn bài toán; vậy $K^* = K_{\min}$ và phép chia xét mọi cách cắt thành $K_{\min}$ đoạn, trong đó có cách cắt của lời giải này. Do đó $\min_\pi (K^*, \overline{X})$ theo thứ tự từ điển bằng đúng nghiệm của (A.0), (A.1); `tests/test_mip.py` đối chiếu điều này với MIP bằng cách duyệt mọi hoán vị.
 
@@ -460,7 +452,7 @@ $G$ không giảm theo $\theta$, nên trên một khoảng ứng viên $(a, b)$ 
 
 Phép chia này không sinh lộ trình để tính $\overline{X}$; nó chỉ tính fitness của hoán vị cần nhiều UAV hơn mức $\bar K$ đang xét (mục dưới), cài ở `src/uavaoi/split.py` (`min_excess`). Với $\bar K$ cho trước, cắt hoán vị thành đúng $\bar K$ đoạn liên tiếp, cho phép đoạn vượt pin, và chọn cách cắt có tổng phần vượt pin nhỏ nhất:
 $$V_{\bar K} = \min \sum_{u=1}^{\bar K} \max\big(0, \, E_u - E_{\text{battery}}^{\text{UAV}}\big).$$
-Cài đặt bằng quy hoạch động $F[k][j] = \min_{i < j} \big(F[k-1][i] + \max(0, E(i+1..j) - E_{\text{battery}}^{\text{UAV}})\big)$ với $F[0][0] = 0$, đáp án $F[\bar K][n]$, trên năng lượng của mọi đoạn (kể cả đoạn vượt pin), trong $O(\bar K n^2)$. $V_{\bar K} = 0$ khi và chỉ khi $\bar K \ge K^*$; với $\bar K < K^*$, $V_{\bar K}$ đo hoán vị còn cách việc chia được thành $\bar K$ lộ trình đủ pin bao xa.
+Triển khai bằng quy hoạch động. $V_{\bar K} = 0$ khi và chỉ khi $\bar K \ge K^*$; với $\bar K < K^*$, $V_{\bar K}$ đo hoán vị còn cách việc chia được thành $\bar K$ lộ trình đủ pin bao xa.
 
 ##### Tìm $K_{\min}$: hạ dần $\bar K$ và phần vượt pin
 
@@ -468,8 +460,7 @@ Bộ tìm kiếm giữ một mức $\bar K$ (số UAV tối đa được phép, 
 
 - **Fitness với mức $\bar K$.** Hoán vị có $K^* \le \bar K$ được giải mã bằng phép chia như thường (cắt thành $K^*$ đoạn), fitness $(0, K^*, \overline{X})$. Hoán vị có $K^* > \bar K$ có fitness $(V_{\bar K}, K^*, 0)$, với $V_{\bar K}$ là tổng phần vượt pin nhỏ nhất khi cắt thành đúng $\bar K$ đoạn (phép chia cực tiểu phần vượt pin ở trên).
 - **So sánh** theo thứ tự từ điển: vượt pin ít hơn thắng, rồi ít UAV hơn, rồi $\overline{X}$ nhỏ hơn. $V_{\bar K}$ chỉ đường cho bộ tìm kiếm tới hoán vị cắt được thành $\bar K$ đoạn đủ pin.
-- **Vòng thế hệ.** Thân vòng như `eaSimple` (`algorithms.varAnd`, chọn lọc tournament), viết lại để đổi $\bar K$ giữa chừng; tổng số thế hệ giữ nguyên.
-- **Vòng ngoài.** $\bar K$ khởi đầu bằng $K^*$ nhỏ nhất trong quần thể ban đầu. Khi quần thể có hoán vị với $K^* \le \bar K$: lưu lời giải tốt nhất của mức $\bar K$ đó, giảm $\bar K$ đi 1 và đánh giá lại quần thể. Sau $G_{\text{stall}}$ thế hệ (mặc định 100) chưa có hoán vị nào đạt mức $\bar K$ hiện tại thì trả $\bar K$ về mức đạt được gần nhất, khôi phục quần thể đã lưu lúc đạt mức đó, và dùng các thế hệ còn lại để tối ưu $\overline{X}$. Kết quả là lời giải tốt nhất ở mức $\bar K$ nhỏ nhất đạt được.
+- **Vòng ngoài.** $\bar K$ khởi đầu bằng $K^*$ nhỏ nhất trong quần thể ban đầu và giảm dần mỗi khi quần thể đạt mức hiện tại; sau $G_{\text{stall}}$ thế hệ (mặc định 100) không đạt thì quay về mức đạt được gần nhất cùng quần thể đã lưu lúc đó, rồi tối ưu $\overline{X}$ trong các thế hệ còn lại (mã giả bên dưới).
 - Khi vòng ngoài dừng ở $K_{\min}$, mọi hoán vị đạt mức có $K^* = K_{\min}$, nên theo đoạn **Khớp với mục tiêu phân cấp** (mục phép chia tối ưu $\overline{X}$) bộ tìm kiếm tìm trên đúng tập lời giải của (A.0), (A.1).
 - Dùng chung cho cả ba phép chia; thuật toán đàn kiến (Ant Colony Optimization - ACO, 3.1c) sẽ dùng cùng cơ chế.
 - Tham số `objective` của GA: `"target"` (cơ chế này, gọi là **GA**), `"lex"` (gọi là **GA ngây thơ**: fitness $(K^*, \overline{X})$, vẫn ưu tiên ít UAV trước nhưng không có mức $\bar K$, phần vượt pin và vòng hạ $\bar K$; dùng làm đối chứng), `"aoi"` (gọi là **GA chỉ $\overline{X}$**: fitness chỉ có $\overline{X}$).
@@ -513,7 +504,7 @@ GA(S_a, chia):
 
 Mô hình (A.1)–(A.8) được giải bằng HiGHS [3] qua `scipy.optimize.milp` (`src/uavaoi/mip.py`, hàm `solve_mip`), với $\bar K$ cho trước. Trong lúc giải, HiGHS giữ lời giải tốt nhất đã tìm được và một cận dưới của $\overline{X}$; **gap của MIP** là $(\overline{X} - \text{cận dưới}) / \overline{X}$. HiGHS dừng và coi lời giải là tối ưu khi gap này không quá $10^{-4}$ (`mip_rel_gap`).
 
-- **Big-M** tính riêng cho từng cung từ cận của biến: $T_i \in [T_i^{\min}, T_i^{\max}] = [c_{0i}, \, T_{\max} - T_{i0}^{\text{flg}}]$, với $T_{\max} = \min\big(E_{\text{battery}}^{\text{UAV}} / \min(P_{\text{flg}}, P_{\text{hov}}), \; \sum_{i \in \mathcal{V}} \max_j T_{ij}^{\text{flg}} + \sum_i T_i^{\text{hov}}\big)$ là cận trên thời gian của một lộ trình; cận trên của $e_i$ trong (A.7) được siết thêm bằng năng lượng ứng với $T_{\max}$. Hai phía của (A.4) dùng $\mathbb{M}_{ij} = T_i^{\max} + c_{ij} - T_j^{\min}$ và $\mathbb{M}'_{ij} = T_j^{\max} - T_i^{\min} - c_{ij}$; (A.6) dùng $\mathbb{M}^e_{ij}$ tương tự với $e$.
+- **Big-M** tính riêng cho từng cung từ cận trên, cận dưới của thời điểm $T_i$ và năng lượng tích lũy $e_i$, thay vì một hằng số chung.
 - Cung $(i, j)$ mà lộ trình $0 \to i \to j \to 0$ đã vượt pin bị loại khỏi mô hình.
 
 **Đầu ra.** Các lộ trình đọc từ $x$ được đánh giá bằng cùng hàm `evaluate_routes` của GA. Khi hết giới hạn thời gian, hàm trả về lời giải tốt nhất cùng cận dưới của $\overline{X}$ và gap của MIP. `tests/test_mip.py` đối chiếu MIP với lời giải vét cạn (mọi hoán vị, mọi cách cắt thành tối đa $\bar K$ đoạn) trên bài toán 6 nút.
@@ -522,12 +513,97 @@ Mô hình (A.1)–(A.8) được giải bằng HiGHS [3] qua `scipy.optimize.mil
 
 #### c. ACO
 
-TODO: Cài MAX–MIN Ant System (MMAS) [7] ở `src/uavaoi/aco.py`, làm bộ tìm kiếm thứ hai bên cạnh GA:
+##### Thiết lập
 
-- **Dựng lời giải:** mỗi con kiến dựng một hoán vị của $\mathcal{S}_a$, xuất phát từ trạm. Ở nút $i$, nút kế tiếp $j$ được chọn với xác suất tỉ lệ $\phi_{ij}^{a} \psi_{ij}^{b}$, với pheromone $\phi_{ij}$, thông tin heuristic $\psi_{ij} = 1 / (T_{ij}^{\text{flg}} + T_j^{\text{hov}})$ và hai số mũ $a, b$.
-- **Giải mã:** hoán vị đi qua cùng các phép chia của GA (`SPLITS` trong `split.py`), nên ACO và GA chỉ khác bộ tìm kiếm.
-- **Cập nhật pheromone:** bay hơi với hệ số $\gamma$; chỉ kiến tốt nhất theo fitness của 3.1a (của vòng lặp hoặc từ đầu) được gia cố, lượng gia cố $1/\overline{X}$ trên các cạnh của hoán vị; $\phi$ bị kẹp trong $[\phi_{\min}, \phi_{\max}]$ để tránh hội tụ sớm.
-- **Ngân sách:** cùng số lần giải mã với GA (khoảng 50 500 mỗi lượt: cá thể không bị lai ghép hay đột biến, xác suất $(1 - 0{,}8)(1 - 0{,}2) = 0{,}16$, không được đánh giá lại), cùng instance và seed như Thí nghiệm 1.
+Đồ thị thành phần - kết nối: $G(\mathcal{S}, \{(i, j) | i, j \in \mathcal{S}\})$ với $\mathcal{S}=\{1, 2, \dots, M\}$ là tập các thiết bị IoT (nút). $(i, j)$ là cạnh từ nút $i$ đến nút $j$.
+
+Xây dựng lời giải cho một con kiến: mỗi con kiến dựng một hoán vị của $\mathcal{S}$. Xuất phát từ trạm (nút $0$). Ở nút $i$, xác suất con kiến chọn nút $j$ là: $$p_{ij}=\dfrac{\tau_{ij}^\alpha \times \eta_{ij}^\beta}{\sum_{l\in \mathcal{N}_{i}}\tau_{il}^\alpha \times \eta_{il}^\beta}$$
+	Trong đó:
+	- $\mathcal{N}_i$ là tập các nút đến từ $i$ mà con kiến chưa dùng.
+	- $\tau_{ij}$ là vết mùi pheromone ở cạnh $(i, j)$.
+	- $\eta_{ij}$ là thông tin heuristic của cạnh $(i, j)$. Tính theo công thức $\eta_{ij}=\frac{1}{T^{flg}_{ij} + T^{hov}_{j}}$ với $T^{flg}_{ij}$ là thời gian UAV bay từ nút $i$ đến nút $j$, $T^{hov}_{j}$ là thời gian UAV lơ lửng tại nút $j$.
+	- $\alpha, \beta$ là tham số để điều chỉnh mức độ ảnh hưởng của lần lượt vết mùi và thông tin heuristic.
+
+Khởi tạo vết mùi: $\tau_{ij} = \tau_{0} = \tau_{max}$ trên mọi cạnh.
+
+Cập nhật vết mùi theo hyper-cube framework: với $S_{upd}$ là tập lời giải được bồi đắp trong một lần lặp và $F(s)$ là chất lượng của lời giải $s$, mỗi lời giải $s \in S_{upd}$ bồi đắp lượng $F(s) / \sum_{s' \in S_{upd}} F(s')$ lên các cạnh của nó [12]. MMAS chỉ cho một lời giải $best$ bồi đắp, $S_{upd} = \{best\}$, nên lượng này bằng 1 và quy tắc cập nhật thành [14]
+$$\tau_{ij} \leftarrow (1 - \rho)\, \tau_{ij} + \rho\, \mathbb{1}[(i, j) \in best]$$
+với $\rho$ là tham số bay hơi, $\mathbb{1}[(i, j) \in best]$ bằng 1 nếu cạnh $(i, j)$ nằm trong hoán vị của $best$ và bằng 0 nếu không. Fitness chỉ dùng để chọn $best$. Trong đó:
+	- $best$ là restart-best ($rb$, tốt nhất kể từ lần tái khởi tạo vết mùi gần nhất, xem bên dưới) hoặc iteration-best ($ib$, tốt nhất trong lần lặp này). Dùng luân phiên như sau:
+		- Mỗi $f_{rb}$ lần lặp thì dùng $rb$, còn lại thì dùng $ib$. Với: $$f_{rb} = \begin{cases} 
+\infty & \text{if } i \le 25 \\ 
+5 & \text{if } 26 \le i \le 75 \\ 
+3 & \text{if } 76 \le i \le 125 \\ 
+2 & \text{if } 126 \le i \le 250 \\ 
+1 & \text{otherwise} 
+\end{cases}$$ trong đó $i$ là số lần lặp kể từ lần tái khởi tạo vết mùi gần nhất (từ đầu nếu chưa tái khởi tạo).
+		- Khi đã qua hơn 250 lần lặp kể từ lần tái khởi tạo gần nhất và 25 lần lặp liền không có lời giải cải thiện, dùng best-so-far ($bs$, tốt nhất từ đầu) thay cho $rb$ [7].
+	- $bs$, $rb$ và $ib$ được so bằng fitness $(V_{\bar K}, K^*, \overline{X})$ của GA (3.1a) ở mức $\bar K$ hiện tại; khi $\bar K$ đổi, fitness của $bs$ và $rb$ được tính lại ở mức mới.
+
+Giới hạn vết mùi: $\tau_{ij}$ bị kẹp trong $[\tau_{min}, \tau_{max}]$ với $\tau_{max} = 1$ và $\tau_{min} = \frac{\tau_{max}}{2M}$ ($M$ là số nút IoT), tức $\tau_{max} / \tau_{min} = 2M$ như MMAS có local search [13].
+
+Tái khởi tạo vết mùi: cứ 100 lần lặp, tính hệ số rẽ nhánh trung bình $b$ đo mức hội tụ của vết mùi [7]. Với mỗi nút $i \in \{0\} \cup \mathcal{S}$, đặt ngưỡng $c_i = \min_j \tau_{ij} + \varepsilon (\max_j \tau_{ij} - \min_j \tau_{ij})$ trên các nút $j \in \mathcal{S}$, $j \neq i$, với $\varepsilon = 0{,}05$; $b$ là số cạnh $(i, j)$ có $\tau_{ij} > c_i$ chia cho $M$, số cạnh của một hoán vị ($0 \to \pi_1 \to \dots \to \pi_M$). Khi chỉ một hoán vị được bồi đắp, các cạnh của nó tăng về $\tau_{max}$, mọi cạnh khác giảm đều về $\tau_{min}$; mỗi nút trừ $\pi_M$ còn đúng một cạnh ra vượt ngưỡng, $\pi_M$ không còn cạnh nào, nên $b = M / M = 1$. Nếu $b < 1{,}00001$ và $rb$ không cải thiện trong hơn 250 lần lặp thì đặt lại $\tau_{ij} = \tau_{max}$ trên mọi cạnh, xoá $rb$ và đếm lại số lần lặp của lịch $f_{rb}$ từ 0; $bs$ giữ nguyên [13].
+
+Local search: áp cho lời giải của mọi con kiến, sau khi dựng và trước khi cập nhật vết mùi [7], [11]. Lời giải được cắt thành các lộ trình, rồi cải thiện bằng ba loại nước đi [15]:
+- **2-opt** trong một lộ trình: đảo ngược thứ tự một đoạn liên tiếp của lộ trình.
+- **Relocate** giữa hai lộ trình: chuyển nút $u$ sang lộ trình chứa nút $v$, chèn ngay trước hoặc ngay sau $v$.
+- **Swap** giữa hai lộ trình: đổi chỗ hai nút $u$ và $v$ thuộc hai lộ trình khác nhau.
+
+Relocate và Swap chỉ xét cặp $(u, v)$ với $v$ thuộc $\Gamma = 20$ nút gần $u$ nhất theo khoảng cách. Một nước Relocate hay Swap làm thời điểm đến $T$ (15) của mọi nút phía sau chỗ sửa trong cùng lộ trình dời cùng một lượng $\delta$, nên tổng $T$ mới bằng tổng cũ cộng thay đổi tại chỗ sửa cộng (số nút phía sau) $\times\, \delta$; thời điểm về trạm và năng lượng của lộ trình cũng tính được trong $O(1)$ từ giá trị cũ, và lộ trình chỉ được tính lại toàn bộ khi nước đi được nhận. Các cặp được duyệt theo thứ tự ngẫu nhiên; nhận ngay nước đầu tiên làm giảm chi phí (first-improvement) và lặp đến khi không còn nước nào làm giảm. Lộ trình và chi phí phụ thuộc vào việc con kiến đã đạt mức $\bar K$ chưa:
+- Đạt mức ($K^* \le \bar K$): lộ trình là $K^*$ đoạn của phép chia đang dùng (`chia`); chi phí là cặp (số lộ trình khác rỗng, $\overline{X}$ theo (15), (16)), so theo thứ tự từ điển; bỏ qua nước đi làm lộ trình vượt pin. Relocate lấy đi nút cuối cùng của một lộ trình thì bớt được một UAV.
+- Chưa đạt ($K^* > \bar K$): lộ trình là $\bar K$ đoạn của phép chia cực tiểu phần vượt pin; chi phí là cặp $\big(\sum_u \max(0, E_u - E_{\text{battery}}^{\text{UAV}}), \sum_u E_u\big)$ so theo thứ tự từ điển, với $E_u$ là năng lượng của lộ trình $u$: giảm phần vượt pin trước, rồi giảm tổng năng lượng. Tổng năng lượng lơ lửng và truyền thông không đổi qua các nước đi, nên thành phần thứ hai chỉ còn tổng quãng đường bay.
+
+Nối các lộ trình sau local search thành hoán vị mới của con kiến, giải mã lại để lấy fitness; vết mùi được bồi đắp trên các cạnh của hoán vị mới này.
+
+Giải mã: dùng module split như GA.
+
+Tìm $K_{min}$ tương tự như giải pháp GA. Xem mã giả.
+
+Bảng tham số. Mọi con kiến đều chạy local search, nên số kiến nhỏ để mỗi lần lặp tốn ít thời gian mà vẫn đủ số lần lặp cho vết mùi học [7]:
+
+| Số kiến    | 5                       |
+| ---------- | ----------------------- |
+| Số lần lặp | 1000                    |
+| $\alpha$   | 1                       |
+| $\beta$    | 2                       |
+| $\rho$     | 0.2                     |
+| $\tau_{0}$ | $\tau_{max} = 1$        |
+| $\varepsilon$ | 0.05                    |
+| $\Gamma$   | 20                      |
+
+##### Mã giả
+
+```
+MMAS(S_a, chia):
+	đặt các tham số alpha, beta, rho
+	P_nn ← chạy nearest-neighbor
+	khởi tạo vết mùi tau_0 = tau_max = 1
+	bs ← P_nn;  rb ← P_nn
+	K̄ ← K*(P_nn)
+	K_ok ← K̄;  tau_ok ← tau;  rb_ok ← rb;  bs_ok ← bs;  chốt ← (K̄ = 1)
+	stall ← 0; G_stall ← 100
+	nếu chưa chốt:  K̄ ← K̄ - 1
+	tính fitness của bs, rb ở mức K̄
+	lặp 1000 lần (dừng sớm nếu hết thời gian chạy cho trước):
+		tạo lời giải cho 5 con kiến
+		chạy local search, đánh giá lời giải          ▷ fitness (V_K̄, K*, X̄)
+		cập nhật ib, rb, bs
+		cập nhật vết mùi: best ← rb hoặc ib theo lịch f_rb (bs thay rb khi đủ điều kiện);
+			bay hơi, bồi đắp lên các cạnh của best, kẹp trong [tau_min, tau_max]
+		mỗi 100 lần lặp: nếu b < 1,00001 và rb không cải thiện trong hơn 250 lần lặp:
+			tau ← tau_max trên mọi cạnh;  xoá rb;  đếm lại lịch f_rb
+		cập nhật K̄ nếu chưa chốt:
+			nếu có con kiến đạt K̄ (phần vượt pin bằng 0):
+				K_ok ← K̄;  tau_ok ← tau;  rb_ok ← rb (bs nếu rb vừa bị xoá);  bs_ok ← bs;  stall ← 0
+				nếu K̄ = 1:  chốt
+				ngược lại:  K̄ ← K̄ - 1;  tính lại fitness của bs, rb ở mức K̄
+			ngược lại:
+				stall ← stall + 1
+				nếu stall ≥ G_stall:
+					K̄ ← K_ok;  tau ← tau_ok;  rb ← rb_ok;  bs ← bs_ok;  chốt
+					tính lại fitness của bs, rb ở mức K̄
+	trả về bs nếu bs đạt mức K̄ (phần vượt pin bằng 0), ngược lại bs_ok
+```
 
 ### 3.2 Giải pháp khác: NSGA-II (Non-dominated Sorting Genetic Algorithm II) cho $(\overline{X}, K)$
 
@@ -547,7 +623,6 @@ TODO: Thiết kế và cài NSGA-II (DEAP) ở `src/uavaoi/nsga2.py`:
 TODO (chung):
 
 - Thêm instance có vị trí nút lấy từ benchmark Solomon [10] (tọa độ co giãn về vùng 1000 × 1000 m) bên cạnh instance sinh ngẫu nhiên, để có dữ liệu benchmark đã công bố.
-- Chép ảnh kết quả sang thư mục được commit (`results/` đang bị gitignore nên ảnh không đi theo repo).
 
 **Sinh dữ liệu** (`src/uavaoi/instance.py`, hàm `make_instance`). Mỗi instance là một bài toán một vòng gồm:
 
@@ -559,6 +634,8 @@ TODO (chung):
 - **Tái lập:** instance thứ $\ell$ ($\ell = 0, 1, \dots$) với $M$ thiết bị được sinh bằng `numpy.random.default_rng` với seed $1000M + \ell$. Vì seed không phụ thuộc phương pháp mã hóa, các instance cùng $(M, \ell)$ có cùng tọa độ và cùng kích thước gói ở cả 4 phương pháp; chỉ $\tau$ khác nhau. Các giá trị $M$ khác nhau cho các instance độc lập với nhau.
 
 **Kịch bản.** Một kịch bản là một tổ hợp tham số của thí nghiệm: $(M, \text{phương pháp mã hóa})$ ở Thí nghiệm 1, $(\text{pin UAV}, \text{phương pháp mã hóa}, M)$ ở Thí nghiệm 2. Mỗi kịch bản gồm nhiều instance $\ell = 0, 1, \dots$; mỗi dòng của bảng kết quả là một kịch bản, số liệu tổng hợp trên các instance của nó.
+
+**Phép chia.** Thí nghiệm 1 và 2 chạy GA với cả ba phép chia; từ Thí nghiệm 3 trở đi mọi bộ giải dùng phép chia tối ưu $\overline{X}$.
 
 ### 4.1 Thí nghiệm 1: so sánh phép chia
 
@@ -637,7 +714,7 @@ TODO (chung):
     - **So với chia cân bằng:** $\overline{X}$ trung bình giảm ở 18/20 kịch bản, nhiều nhất 9,3% (NoEnc, $M = 80$); $p < 0{,}05$ ở 8/20 kịch bản.
     - **Hiệu chỉnh cho 20 lần kiểm định.** Giả sử ở cả 20 kịch bản, chia tối ưu $\overline{X}$ thật ra không hơn phép chia đem so. Mỗi kịch bản vẫn có 5% khả năng cho $p < 0{,}05$ chỉ do may rủi, nên khi kiểm cả 20 kịch bản, khả năng có ít nhất một kịch bản "có ý nghĩa" mà thật ra không có gì là $1 - 0{,}95^{20} \approx 64\%$ (nếu 20 kiểm định độc lập). Vì vậy con số 6/20 hay 8/20 ở trên chưa đủ để tin từng kịch bản riêng lẻ. Hiệu chỉnh Bonferroni đòi mỗi kịch bản đạt $p < 0{,}05 / 20 = 0{,}0025$; khi đó khả năng có ít nhất một kịch bản có ý nghĩa giả không quá $20 \times 0{,}0025 = 5\%$. Với ngưỡng 0,0025, so với chia tham lam còn 1 kịch bản có ý nghĩa (NoEnc, $M = 80$, $p = 3{,}1 \times 10^{-4}$); so với chia cân bằng còn 3 kịch bản (CP-ABE-BSW $M = 60$, NoEnc $M = 80$, NoEnc $M = 120$).
     - **NoEnc, $M = 40$:** mọi instance chỉ cần 1 UAV. Với một UAV, cả hoán vị là một lộ trình, không có chỗ cắt, nên ba phép chia cho cùng lời giải; bảng ghi mức giảm 0% và không có p.
-- **Chia cân bằng không hơn chia tham lam trong GA.** $\overline{X}$ của chia cân bằng cao hơn chia tham lam ở 13/20 kịch bản (có ý nghĩa ở CP-ABE-BSW $M = 60$ và KB-ABE-GPSW $M = 120$), thấp hơn ở 6/20 kịch bản, không kịch bản nào thấp hơn có ý nghĩa.
+- **Chia cân bằng không hơn chia tham lam trong GA.** $\overline{X}$ của chia cân bằng cao hơn chia tham lam ở 13/20 kịch bản (có ý nghĩa ở CP-ABE-BSW $M = 60$ và KB-ABE-GPSW $M = 120$), thấp hơn ở 6/20 kịch bản, không kịch bản nào thấp hơn có ý nghĩa. Cùng với việc chia tối ưu $\overline{X}$ thấp hơn chia cân bằng ở 18/20 kịch bản, điều này cho thấy riêng việc chia đều tải không làm giảm $\overline{X}$; lợi ích của chia tối ưu $\overline{X}$ đến từ việc tối ưu đúng $\overline{X}$.
 - **Thời gian.** Ba cấu hình GA chạy tuần tự trên cùng máy cho mỗi instance: một lượt GA trung bình 62 s (tham lam), 73 s (cân bằng), 139 s (tối ưu $\overline{X}$).
 
 ### 4.2 Thí nghiệm 2: GA so với MIP phân cấp
@@ -678,7 +755,7 @@ TODO (chung):
 
 - **$K$: chưa phân biệt được các cấu hình.** Ở $M \le 8$ cả bốn cấu hình đều đạt $K_{\min}$, kể cả GA ngây thơ; tác dụng của việc hạ dần $\bar K$ phải đo ở $M$ lớn (4.1).
 - **Khi $K_{\min} = 1$ các phép chia trùng nhau.** Pin 100 kJ và NoEnc pin 40 kJ cho $K_{\min} = 1$: mọi phép chia cho cùng một lộ trình, nên ba cấu hình GA cho cùng kết quả; ở pin 100 kJ GA ngây thơ cũng cho cùng kết quả.
-- **Khi $K_{\min} = 1$, gap còn lại là của bộ tìm kiếm.** Ở $M = 8$, NoEnc, một instance có gap 20,3% dù số lần giải mã của GA (khoảng 50 500, 3.1c) lớn hơn số hoán vị ($8! = 40\,320$). Ở các kịch bản có $K_{\min} = 1$, gap tăng theo $M$ (0 ở $M \le 6$, tới 2–3% trung bình ở $M = 7, 8$).
+- **Khi $K_{\min} = 1$, gap còn lại là của bộ tìm kiếm.** Ở $M = 8$, NoEnc, một instance có gap 20,3% dù số lần giải mã của GA (khoảng 50 500 = 60 + 1000 thế hệ × 60 cá thể × 0,84; cá thể không bị lai ghép hay đột biến, xác suất $(1 - 0{,}8)(1 - 0{,}2) = 0{,}16$, không được đánh giá lại, 3.1a) lớn hơn số hoán vị ($8! = 40\,320$). Ở các kịch bản có $K_{\min} = 1$, gap tăng theo $M$ (0 ở $M \le 6$, tới 2–3% trung bình ở $M = 7, 8$).
 - **Giữa các phép chia khi $K_{\min} \ge 2$** (CP-ABE-BSW, pin 40 kJ), chưa có phép chia nào hơn hẳn: thứ hạng theo số instance đạt tối ưu đổi giữa các $M$.
 - **Thời gian MIP** tăng nhanh theo $M$: trung bình 0,3–0,6 s ở $M = 5$, tới 152 s (tối đa 219 s) ở $M = 8$, CP-ABE-BSW, pin 100 kJ.
 
@@ -686,15 +763,14 @@ TODO (chung):
 
 TODO:
 
-- GA (3.1a) và ACO (3.1c), cùng phép chia, trên các kịch bản của Thí nghiệm 1 (ESP32, 4 phương pháp mã hóa, cùng instance và seed).
-- Cùng ngân sách theo hai cách: cùng số lần giải mã, và cùng thời gian chạy; báo cáo $\overline{X}$, $K$, thời gian.
-- So với MIP phân cấp trên các instance của Thí nghiệm 2, cùng các phép đo như 4.2.
+- GA (3.1a) và ACO (3.1c) trên các kịch bản của Thí nghiệm 1 (ESP32, 4 phương pháp mã hóa, cùng instance và seed).
+- Cùng thời gian chạy; báo cáo $\overline{X}$, $K$, thời gian.
 
 ### 4.4 Thí nghiệm 4: NSGA-II
 
 TODO:
 
-- Vẽ mặt Pareto $(\overline{X}, K)$ cho từng kịch bản $(M, \text{phương pháp mã hóa})$; đặt các lời giải của GA với mục tiêu phân cấp (ba phép chia) lên cùng hình.
+- Vẽ mặt Pareto $(\overline{X}, K)$ cho từng kịch bản $(M, \text{phương pháp mã hóa})$; đặt các lời giải của GA với mục tiêu phân cấp lên cùng hình.
 - Tính hypervolume; trả lời câu hỏi thêm một UAV thì $\overline{X}$ giảm được bao nhiêu.
 
 ### 4.5 Thí nghiệm 5: thiết bị RE-Mote
@@ -737,4 +813,14 @@ TODO:
 [9] F.-A. Fortin, F.-M. De Rainville, M.-A. Gardner, M. Parizeau, and C. Gagné, "DEAP: Evolutionary algorithms made easy," _Journal of Machine Learning Research_, vol. 13, pp. 2171–2175, 2012. [https://deap.readthedocs.io](https://deap.readthedocs.io/en/master/)
 
 [10] M. M. Solomon, "Algorithms for the vehicle routing and scheduling problems with time window constraints," _Operations Research_, vol. 35, no. 2, pp. 254–265, 1987. doi: [10.1287/opre.35.2.254](https://doi.org/10.1287/opre.35.2.254).
+
+[11] B. Bullnheimer, R. F. Hartl, and C. Strauss, "Applying the Ant System to the Vehicle Routing Problem," in S. Voß, S. Martello, I. H. Osman, and C. Roucairol (eds.), _Meta-Heuristics: Advances and Trends in Local Search Paradigms for Optimization_, Kluwer, 1999, pp. 285–296. doi: [10.1007/978-1-4615-5775-3_20](https://doi.org/10.1007/978-1-4615-5775-3_20).
+
+[12] C. Blum and M. Dorigo, "The hyper-cube framework for ant colony optimization," _IEEE Transactions on Systems, Man, and Cybernetics, Part B_, vol. 34, no. 2, pp. 1161–1172, 2004. doi: [10.1109/TSMCB.2003.821450](https://doi.org/10.1109/TSMCB.2003.821450).
+
+[13] T. Stützle, _ACOTSP: A software package of various ant colony optimization algorithms applied to the symmetric traveling salesman problem_, version 1.03, 2004. [https://iridia.ulb.ac.be/dorigo/ACO/aco-code/public-software.html](https://iridia.ulb.ac.be/dorigo/ACO/aco-code/public-software.html)
+
+[14] C. Blum, C. Cotta, A. J. Fernández, J. E. Gallardo, and M. Mastrolilli, "Hybridizations of metaheuristics with branch & bound derivates," in C. Blum, M. J. Blesa Aguilera, A. Roli, and M. Sampels (eds.), _Hybrid Metaheuristics_, Studies in Computational Intelligence, vol. 114, Springer, 2008, pp. 85–116. doi: [10.1007/978-3-540-78295-7_4](https://doi.org/10.1007/978-3-540-78295-7_4).
+
+[15] T. Vidal, "Hybrid genetic search for the CVRP: Open-source implementation and SWAP* neighborhood," _Computers & Operations Research_, vol. 140, p. 105643, 2022. doi: [10.1016/j.cor.2021.105643](https://doi.org/10.1016/j.cor.2021.105643).
 

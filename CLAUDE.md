@@ -35,14 +35,15 @@ mip.solve_mip(inst, K)                    lời giải chính xác với K cố 
 ```
 
 - `model.py` chứa các công thức (năng lượng, tốc độ truyền, AoI); `params.py` là tham số mô phỏng, mọi giá trị đã đổi sang SI.
-- `split.py`: ba phép chia sinh lộ trình (`SPLITS`) dùng chung một tiêu chí khả thi (năng lượng cả lộ trình ≤ pin UAV). `greedy` nhồi đầy pin từng UAV; `balanced` và `aoi` giữ $K^*$ (số UAV ít nhất của hoán vị) rồi quy hoạch động trên ma trận đoạn `E[i, j]`, `D`, `S` (năng lượng / thời gian của đoạn hoán vị $i+1..j$). `aoi` là đóng góp chính của đồ án. `min_excess` là phép chia thứ tư, cắt thành đúng K̄ đoạn cho phép vượt pin, chỉ để tính fitness `V_K̄`, không sinh lộ trình.
+- `split.py`: ba phép chia sinh lộ trình (`SPLITS`) dùng chung một tiêu chí khả thi (năng lượng cả lộ trình ≤ pin UAV). `greedy` nhồi đầy pin từng UAV; `balanced` và `aoi` giữ $K^*$ (số UAV ít nhất của hoán vị) rồi quy hoạch động trên ma trận đoạn `E[i, j]`, `D`, `S` (năng lượng / thời gian của đoạn hoán vị $i+1..j$). `aoi` là đóng góp chính của đồ án. `min_excess` là phép chia thứ tư, cắt thành đúng K̄ đoạn cho phép vượt pin, để tính fitness `V_K̄`; `min_excess_split` trả về các đoạn đó, chỉ dùng cho local search của ACO.
 - `ga.py`, ba `objective` (fitness DEAP so sánh theo thứ tự từ điển):
   - `target` (phương pháp đề xuất, gọi là "GA"): mức K̄ (số UAV tối đa đang xét) giảm dần, fitness `(V_K̄, K*, X̄)` với `V_K̄ = split.min_excess` là phần vượt pin khi ép vào K̄ UAV. Không cá thể nào đạt mức K̄ sau `g_stall` thế hệ thì quay về mức K đã đạt với quần thể đã lưu.
   - `lex` (đối chứng, gọi là "GA ngây thơ"): fitness `(K*, X̄)`.
   - `aoi` (đối chứng, gọi là "GA chỉ X̄"; exp1 ghép với phép chia tham lam, cấu hình `paper`): fitness chỉ có X̄.
 - `creator.create(...)` của DEAP chạy ở mức module trong `ga.py`, nên các lớp `creator.*` là toàn cục trong tiến trình.
 - MIP phân cấp (exp2): giải `solve_mip` với K = 1, 2, … đến K đầu tiên khả thi. Test đối chiếu MIP, `aoi_split`, `balanced_split`, `min_excess` với vét cạn trên bài nhỏ.
-- `simulation.py` (mô phỏng nhiều vòng) và `aco.py` mới là chỗ trống; thiết kế dự kiến ở `notes/Summary.md` mục 3.1c, 3.2, 4.3–4.7.
+- `aco.py` (`run_aco`, MMAS, trả về giống `run_ga`, thêm `time_limit` để chạy cùng thời gian với GA): kiến dựng hoán vị từ trạm (khởi đầu từ `nn.nearest_neighbor`), cắt thành lộ trình (phép chia nếu đạt mức K̄, `min_excess_split` nếu chưa), `local_search_op.local_search` (2-opt, Relocate, Swap; Relocate/Swap đánh giá O(1)), nối lại thành hoán vị rồi tính fitness `(V_K̄, K*, X̄)` như GA. Mức K̄ hạ dần như GA; kẹt thì khôi phục vết mùi, rb, bs đã lưu.
+- `simulation.py` (mô phỏng nhiều vòng) mới là chỗ trống; thiết kế dự kiến ở `notes/Summary.md` mục 3.2, 4.3–4.7.
 
 ## Tài liệu và quy ước
 
@@ -51,3 +52,10 @@ mip.solve_mip(inst, K)                    lời giải chính xác với K cố 
 - Thuật ngữ thí nghiệm (Summary mục 4): *instance* là một bài toán một vòng sinh từ seed `1000M + inst_id` (cột `inst_id` trong CSV); *kịch bản* là tổ hợp tham số (M, phương pháp mã hóa), thêm pin ở exp2, mỗi kịch bản gồm nhiều instance; *cấu hình* là biến thể bộ giải (`CONFIGS`: phép chia + objective).
 - Code, comment, tài liệu viết bằng tiếng Việt.
 - `report/` (báo cáo, slide) và `docs/` (PDF tham khảo) bị `.gitignore`, không commit.
+
+## Bàn giao: phần việc còn lại
+
+Phần còn lại giao cho agent khác: NSGA-II (`src/uavaoi/nsgaii.py` đang trống, thiết kế ở Summary mục 3.2) và các thí nghiệm 4–7 (Summary mục 4.4–4.7).
+
+- **Chạy thí nghiệm trên Kaggle cho nhanh:** kéo repo `git@github.com:thangdaudau/kaggle-mcp.git` về, cài theo README (`uv tool install --editable .`, `claude mcp add --scope user kaggle-jobs -- ~/.local/bin/kaggle-mcp`, token Kaggle ở `~/.kaggle/access_token`). Kaggle cho tối đa 5 job CPU cùng lúc: chia job bằng `--insts` / `--ms` / `--methods` sao cho thời gian các job gần bằng nhau.
+- **Cách đóng gói job** (đã dùng cho exp3): thư mục tạm chứa `src/`, các script cần trong `experiments/`, `requirements.txt` chỉ có `deap` (numpy, scipy, matplotlib có sẵn trên Kaggle) và một script vào cho mỗi job. Script vào thêm `src`, `experiments` vào `sys.path`, đặt `sys.argv` (gồm `--out Path.cwd() / "<exp>"` để kết quả nằm trong `/kaggle/working`), rồi gọi `main()` của script thí nghiệm. Job đọc lại từ `KJOB_RESUME_DIR` nếu có, để chạy tiếp khi bị cắt ở giới hạn 12 giờ.
