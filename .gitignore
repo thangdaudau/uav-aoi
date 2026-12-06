@@ -7,6 +7,10 @@ __pycache__/
 # Kết quả chạy thí nghiệm
 results/*
 !results/.gitkeep
+!results/exp1_target/
+!results/exp2_target/
+!results/exp3_aco/
+results/*/convergence.csv
 
 # Obsidian: trạng thái cửa sổ cá nhân
 .obsidian/

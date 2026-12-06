@@ -761,10 +761,59 @@ TODO (chung):
 
 ### 4.3 Thí nghiệm 3: so sánh bộ tìm kiếm
 
-TODO:
+**Mục đích.** So sánh GA (3.1a) và ACO (3.1c) về $K$ và $\overline{X}$ khi hai bộ giải chạy cùng thời gian.
 
-- GA (3.1a) và ACO (3.1c) trên các kịch bản của Thí nghiệm 1 (ESP32, 4 phương pháp mã hóa, cùng instance và seed).
-- Cùng thời gian chạy; báo cáo $\overline{X}$, $K$, thời gian.
+**Thiết lập.**
+
+- Các kịch bản và instance của Thí nghiệm 1: ESP32, 4 phương pháp mã hóa, $M \in \{40, 60, 80, 100, 120\}$, mỗi kịch bản 15 instance, tổng 300 instance. Cả hai bộ giải dùng phép chia tối ưu $\overline{X}$ và cùng seed như Thí nghiệm 1.
+- Trên mỗi instance, GA (tham số như 3.1a, 1000 thế hệ) chạy trước; ACO (tham số như 3.1c, tối đa 1000 lần lặp) chạy sau trong cùng tiến trình, dừng khi đã chạy hết thời gian GA vừa dùng trên instance đó. GA cho đúng $K$ và $\overline{X}$ của cấu hình GA + chia tối ưu $\overline{X}$ ở Thí nghiệm 1 trên cả 300 instance.
+- Đo $K$, $\overline{X}$, thời gian, số lần lặp của ACO; kiểm định Wilcoxon theo cặp cho $\overline{X}$ trên các cặp cùng $K$.
+- Lệnh chạy: `python experiments/exp3_aco.py` (chia job bằng `--insts`). Kết quả ở `results/exp3_aco/` (runs.csv, convergence.csv, summary.csv, aoi_K_vs_M.png).
+
+**Kết quả: số UAV.** Trung bình trên 15 instance. $\overline{X}$ ghi trung bình ± độ lệch chuẩn. "Ít UAV hơn GA" là số instance ACO dùng ít UAV hơn GA. "Thời gian" là thời gian chạy trung bình của một bộ giải trên một instance, bằng nhau ở hai bộ giải. "Lần lặp ACO" là số lần lặp ACO chạy được trong thời gian đó, trung bình (nhỏ nhất–lớn nhất).
+
+| Phương pháp | $M$ | $K$ GA | $K$ ACO | $\overline{X}$ GA (s) | $\overline{X}$ ACO (s) | Ít UAV hơn GA | Thời gian (s) | Lần lặp ACO |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CP-ABE-BSW | 40 | 3,00 | 2,93 | 223,6 ± 10,8 | 198,7 ± 15,2 | 1/15 | 69 | 511 (396–868) |
+| CP-ABE-BSW | 60 | 4,73 | 3,87 | 220,8 ± 11,9 | 228,2 ± 16,9 | 13/15 | 97 | 372 (320–458) |
+| CP-ABE-BSW | 80 | 6,20 | 4,80 | 226,6 ± 9,1 | 242,3 ± 13,3 | 15/15 | 127 | 300 (230–389) |
+| CP-ABE-BSW | 100 | 7,73 | 5,80 | 232,0 ± 6,1 | 251,2 ± 12,3 | 15/15 | 168 | 259 (205–309) |
+| CP-ABE-BSW | 120 | 9,53 | 6,80 | 232,1 ± 6,4 | 260,6 ± 7,3 | 15/15 | 250 | 284 (198–571) |
+| KB-ABE-GPSW | 40 | 2,00 | 2,00 | 207,5 ± 7,0 | 168,6 ± 5,8 | 0/15 | 66 | 414 (306–544) |
+| KB-ABE-GPSW | 60 | 3,00 | 2,00 | 218,8 ± 7,2 | 227,2 ± 16,1 | 15/15 | 83 | 466 (356–586) |
+| KB-ABE-GPSW | 80 | 4,00 | 3,00 | 221,7 ± 8,8 | 205,3 ± 8,3 | 15/15 | 113 | 323 (228–441) |
+| KB-ABE-GPSW | 100 | 5,07 | 3,00 | 226,7 ± 7,3 | 242,2 ± 6,4 | 15/15 | 154 | 330 (282–420) |
+| KB-ABE-GPSW | 120 | 6,07 | 3,80 | 233,5 ± 7,3 | 240,5 ± 21,2 | 15/15 | 196 | 290 (219–475) |
+| KB-ABE-YCT | 40 | 2,00 | 2,00 | 202,6 ± 12,3 | 161,9 ± 5,5 | 0/15 | 66 | 386 (297–461) |
+| KB-ABE-YCT | 60 | 3,00 | 2,00 | 212,2 ± 9,2 | 214,0 ± 15,2 | 15/15 | 86 | 483 (376–588) |
+| KB-ABE-YCT | 80 | 4,00 | 2,53 | 217,0 ± 10,5 | 229,0 ± 33,7 | 15/15 | 116 | 379 (271–534) |
+| KB-ABE-YCT | 100 | 5,00 | 3,00 | 224,0 ± 8,8 | 227,7 ± 5,2 | 15/15 | 153 | 337 (266–399) |
+| KB-ABE-YCT | 120 | 6,00 | 3,13 | 232,5 ± 6,6 | 261,7 ± 16,5 | 15/15 | 195 | 325 (263–442) |
+| NoEnc | 40 | 1,00 | 1,00 | 142,6 ± 12,1 | 118,0 ± 7,1 | 0/15 | 60 | 187 (142–242) |
+| NoEnc | 60 | 2,00 | 1,00 | 161,8 ± 10,3 | 140,9 ± 6,6 | 15/15 | 89 | 108 (82–136) |
+| NoEnc | 80 | 2,60 | 1,00 | 179,4 ± 11,8 | 166,0 ± 8,8 | 15/15 | 123 | 148 (101–195) |
+| NoEnc | 100 | 3,00 | 1,00 | 199,8 ± 8,3 | 180,8 ± 7,2 | 15/15 | 135 | 189 (100–289) |
+| NoEnc | 120 | 3,87 | 1,00 | 205,2 ± 9,2 | 200,4 ± 4,7 | 15/15 | 198 | 436 (243–716) |
+
+**Kết quả: $\overline{X}$ ở cùng $K$.** Chỉ gồm các kịch bản có instance mà GA và ACO cùng $K$. "Cùng $K$" là số instance như vậy; hai cột $\overline{X}$ ghi trung bình ± độ lệch chuẩn trên các instance đó. "Giảm" là mức giảm $\overline{X}$ của ACO tính theo % $\overline{X}$ của GA, trung bình trên các instance cùng $K$; "thắng" là số instance ACO cho $\overline{X}$ nhỏ hơn; "p" là p-value của kiểm định hạng có dấu Wilcoxon theo cặp, hai phía.
+
+| Phương pháp | $M$ | Cùng $K$ | $\overline{X}$ GA (s) | $\overline{X}$ ACO (s) | Giảm | Thắng | p |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CP-ABE-BSW | 40 | 14 | 224,7 ± 10,3 | 195,4 ± 9,0 | 12,96% | 14/14 | 1,2e-04 |
+| CP-ABE-BSW | 60 | 2 | 241,6 ± 8,3 | 207,9 ± 4,8 | 13,92% | 2/2 | 0,5 |
+| KB-ABE-GPSW | 40 | 15 | 207,5 ± 7,0 | 168,6 ± 5,8 | 18,67% | 15/15 | 6,1e-05 |
+| KB-ABE-YCT | 40 | 15 | 202,6 ± 12,3 | 161,9 ± 5,5 | 19,93% | 15/15 | 6,1e-05 |
+| NoEnc | 40 | 15 | 142,6 ± 12,1 | 118,0 ± 7,1 | 16,88% | 15/15 | 6,1e-05 |
+
+![X̄ và K theo M, GA và ACO](../results/exp3_aco/aoi_K_vs_M.png)
+
+**Nhận xét.**
+
+- **ACO giảm số UAV.** ACO dùng ít UAV hơn GA ở 239/300 instance, không instance nào nhiều hơn. Từ $M = 80$ trở lên, ACO ít UAV hơn ở mọi instance, mỗi instance ít hơn 1–4 UAV; ở $M = 120$ trung bình ít hơn 2,3–2,9 UAV. Với NoEnc, ACO chỉ cần 1 UAV ở mọi instance từ $M = 40$ đến $120$, trong khi GA cần trung bình 2,0–3,87 UAV ở $M = 60$–$120$.
+- **Cùng $K$ thì ACO cho $\overline{X}$ thấp hơn ở mọi instance.** Trên 61 instance cùng $K$ (bảng thứ hai), ACO thấp hơn ở cả 61. Ở $M = 40$, mức giảm trung bình 13,0–19,9% $\overline{X}$ của GA, $p \le 1{,}2 \times 10^{-4}$ ở cả bốn phương pháp, dưới ngưỡng Bonferroni $0{,}05 / 20 = 0{,}0025$ (4.1).
+- **Ít UAV hơn thì $\overline{X}$ thường cao hơn, trừ NoEnc.** Trên 239 instance ACO ít UAV hơn, $\overline{X}$ của ACO cao hơn GA ở 135 và thấp hơn ở 104. CP-ABE-BSW ở $M = 60$–$120$ cao hơn 6,2–12,4% trung bình. NoEnc ở $M = 60$–$120$ thấp hơn 2,2–12,7% trung bình dù dùng 1 UAV; KB-ABE-GPSW $M = 80$ thấp hơn ở 15/15 instance, trung bình 7,4%.
+- **Số lần lặp.** Trong thời gian GA chạy đủ 1000 thế hệ (trung bình 60–250 s mỗi instance), ACO chạy được trung bình 108–511 lần lặp, vì mọi con kiến đều chạy local search.
+- **Kết quả so hai bộ giải nguyên gói.** ACO có local search cho mọi con kiến, bồi đắp vết mùi theo lời giải tốt nhất ($ib$, $rb$, $bs$) và khởi đầu từ lời giải nearest-neighbor; GA (3.1a) không có local search, thay toàn bộ quần thể mỗi thế hệ, không giữ cá thể tốt nhất, và khởi đầu từ quần thể ngẫu nhiên. Thí nghiệm này không tách riêng phần đóng góp của từng thành phần.
 
 ### 4.4 Thí nghiệm 4: NSGA-II
 

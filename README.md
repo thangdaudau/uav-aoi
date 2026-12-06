@@ -53,4 +53,4 @@ python experiments/exp3_aco.py             # Thí nghiệm 3 đầy đủ: GA r�
 python experiments/bench_split.py          # đo thời gian các phép chia
 ```
 
-Kết quả ghi vào `results/exp1_target/`, `results/exp2_target/`, `results/exp3_aco/`.
+Kết quả ghi vào `results/exp1_target/`, `results/exp2_target/`, `results/exp3_aco/`; repo có sẵn runs.csv, summary.csv và biểu đồ của các lần chạy đầy đủ (convergence.csv quá lớn nên không đưa lên).

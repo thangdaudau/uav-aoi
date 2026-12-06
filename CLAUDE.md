@@ -19,7 +19,7 @@ Venv nằm ở `~/.venvs/uav` (ngoài `/mnt/d` cho nhanh). Gọi thẳng binary 
 
 - Pyright chạy `strict` trên `src`, `tests`, `experiments`. Hook PostToolUse (`.claude/hooks/pyright_strict.py`) kiểm tra file `.py` sau mỗi Edit/Write; sửa file bằng shell thì tự chạy `pyright` trước khi báo xong.
 - DEAP không có type hint: stub tự viết ở `typings/deap/`. Thiếu kiểu thì bổ sung stub, không rải `# type: ignore`.
-- Script thí nghiệm ghi nối từng instance vào `results/<exp>/runs.csv` ngay khi xong; chạy lại cùng lệnh (cùng `--ngen`) thì chỉ chạy các instance còn thiếu. `--ms`, `--methods`, `--configs` (exp1) dùng để chia thí nghiệm thành nhiều job. `results/` không đưa vào git.
+- Script thí nghiệm ghi nối từng instance vào `results/<exp>/runs.csv` ngay khi xong; chạy lại cùng lệnh (cùng `--ngen`) thì chỉ chạy các instance còn thiếu. `--ms`, `--methods`, `--configs` (exp1) dùng để chia thí nghiệm thành nhiều job. Git chỉ giữ kết quả chính thức mà Summary dùng (`results/exp1_target/`, `exp2_target/`, `exp3_aco/`), trừ `convergence.csv` (quá lớn).
 
 ## Kiến trúc
 
