@@ -633,7 +633,7 @@ TODO (chung):
 - **Tất cả nút đều còn sống** ($\mathcal{S}_a = \mathcal{S}$), vì đây là bài toán một vòng.
 - **Tái lập:** instance thứ $\ell$ ($\ell = 0, 1, \dots$) với $M$ thiết bị được sinh bằng `numpy.random.default_rng` với seed $1000M + \ell$. Vì seed không phụ thuộc phương pháp mã hóa, các instance cùng $(M, \ell)$ có cùng tọa độ và cùng kích thước gói ở cả 4 phương pháp; chỉ $\tau$ khác nhau. Các giá trị $M$ khác nhau cho các instance độc lập với nhau.
 
-**Kịch bản.** Một kịch bản là một tổ hợp tham số của thí nghiệm: $(M, \text{phương pháp mã hóa})$ ở Thí nghiệm 1, $(\text{pin UAV}, \text{phương pháp mã hóa}, M)$ ở Thí nghiệm 2. Mỗi kịch bản gồm nhiều instance $\ell = 0, 1, \dots$; mỗi dòng của bảng kết quả là một kịch bản, số liệu tổng hợp trên các instance của nó.
+**Kịch bản.** Một kịch bản là một tổ hợp tham số của thí nghiệm: $(M, \text{phương pháp mã hóa})$ ở Thí nghiệm 1 và 3, $(\text{pin UAV}, \text{phương pháp mã hóa}, M)$ ở Thí nghiệm 2. Mỗi kịch bản gồm nhiều instance $\ell = 0, 1, \dots$; mỗi dòng của bảng kết quả là một kịch bản, số liệu tổng hợp trên các instance của nó.
 
 **Phép chia.** Thí nghiệm 1 và 2 chạy GA với cả ba phép chia; từ Thí nghiệm 3 trở đi mọi bộ giải dùng phép chia tối ưu $\overline{X}$.
 
