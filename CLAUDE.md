@@ -55,7 +55,7 @@ mip.solve_mip(inst, K)                    lời giải chính xác với K cố 
 
 ## Bàn giao: phần việc còn lại
 
-Phần còn lại giao cho agent khác: NSGA-II (`src/uavaoi/nsgaii.py` đang trống, thiết kế ở Summary mục 3.2) và các thí nghiệm 4–7 (Summary mục 4.4–4.7).
+Phần còn lại giao cho agent khác: NSGA-II (`src/uavaoi/nsgaii.py` đang trống, thiết kế ở Summary mục 3.2; cài bằng DEAP như `ga.py`: `tools.selNSGA2`, `algorithms.eaMuPlusLambda`) và các thí nghiệm 4–7 (Summary mục 4.4–4.7).
 
 - **Chạy thí nghiệm trên Kaggle cho nhanh:** kéo repo `git@github.com:thangdaudau/kaggle-mcp.git` về, cài theo README (`uv tool install --editable .`, `claude mcp add --scope user kaggle-jobs -- ~/.local/bin/kaggle-mcp`, token Kaggle ở `~/.kaggle/access_token`). Kaggle cho tối đa 5 job CPU cùng lúc: chia job bằng `--insts` / `--ms` / `--methods` sao cho thời gian các job gần bằng nhau.
 - **Cách đóng gói job** (đã dùng cho exp3): thư mục tạm chứa `src/`, các script cần trong `experiments/`, `requirements.txt` chỉ có `deap` (numpy, scipy, matplotlib có sẵn trên Kaggle) và một script vào cho mỗi job. Script vào thêm `src`, `experiments` vào `sys.path`, đặt `sys.argv` (gồm `--out Path.cwd() / "<exp>"` để kết quả nằm trong `/kaggle/working`), rồi gọi `main()` của script thí nghiệm. Job đọc lại từ `KJOB_RESUME_DIR` nếu có, để chạy tiếp khi bị cắt ở giới hạn 12 giờ.
