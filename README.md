@@ -6,8 +6,6 @@
 
 ```
 notes/          Ghi chú Obsidian (Summary.md: mô hình hóa, đóng góp, thí nghiệm)
-docs/           Tài liệu tham khảo: paper/, course/, hoclieu/ (PDF không đưa vào git)
-report/         Báo cáo, slide nộp (không đưa vào git)
 src/uavaoi/     Mã nguồn
   params.py       Tham số mô phỏng (Table 2, 3)
   instance.py     Sinh instance: vị trí nút, kích thước gói
@@ -16,9 +14,12 @@ src/uavaoi/     Mã nguồn
   evaluate.py     Đánh giá lời giải một vòng
   simulation.py   Mô phỏng nhiều vòng (chưa cài)
   ga.py           Giải thuật di truyền (DEAP)
+  aco.py          Thuật toán đàn kiến MAX-MIN (MMAS)
+  local_search_op.py  Local search của ACO: 2-opt, Relocate, Swap
+  nn.py           Lời giải nearest-neighbor khởi đầu cho ACO
+  nsgaii.py       NSGA-II cho (X̄, K) (chưa cài)
   mip.py          MIP với K cố định (HiGHS qua scipy)
 experiments/    Script chạy thí nghiệm
-results/        Kết quả chạy (không đưa vào git)
 tests/          Kiểm thử
 ```
 
@@ -47,6 +48,9 @@ python experiments/exp1_split.py --quick   # chạy thử vài giây
 python experiments/exp1_split.py           # Thí nghiệm 1 đầy đủ (~1 giờ, 7 tiến trình)
 python experiments/exp2_mip.py --quick     # chạy thử ~1,5 phút
 python experiments/exp2_mip.py             # Thí nghiệm 2 đầy đủ (~30 phút, 2 tiến trình)
+python experiments/exp3_aco.py --quick     # chạy thử vài giây
+python experiments/exp3_aco.py             # Thí nghiệm 3 đầy đủ: GA rồi ACO cùng thời gian chạy (vài giờ; chia job bằng --insts)
+python experiments/bench_split.py          # đo thời gian các phép chia
 ```
 
-Kết quả ghi vào `results/exp1_target/`, `results/exp2_target/`.
+Kết quả ghi vào `results/exp1_target/`, `results/exp2_target/`, `results/exp3_aco/`.
