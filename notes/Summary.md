@@ -775,7 +775,7 @@ TODO:
 
 ### 4.5 Thí nghiệm 5: thiết bị RE-Mote
 
-TODO: Lặp lại Thí nghiệm 1 với RE-Mote [1, Fig. 3].
+TODO: Như Thí nghiệm 3 (GA và ACO cùng thời gian chạy) với RE-Mote [1, Fig. 3].
 
 ### 4.6 Thí nghiệm 6: mô phỏng nhiều vòng
 
