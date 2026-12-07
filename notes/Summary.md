@@ -55,7 +55,7 @@ Mỗi UAV bay theo quỹ đạo của mình rồi quay lại trung tâm dữ li�
 
 UAV bay ở độ cao $h$ không đổi và bay ở tốc độ $v$ không đổi; năng lượng và thời gian cất cánh, hạ cánh không được tính.
 
-Ở mỗi vòng, thiết bị $i$ sinh một gói dữ liệu có kích thước $L_{P,i}$ (byte) lấy ngẫu nhiên từ $L_P = \{ 16, 32, 64 \}$.
+Ở mỗi vòng, thiết bị $i$ sinh một gói dữ liệu có kích thước $L_{P,i}$ (byte) lấy ngẫu nhiên từ $L_P = \{ 16, 32, 64 \}$. Trạm biết $L_{P,i}$ của mọi thiết bị trước khi các UAV cất cánh; lộ trình của vòng được lập trước khi bay.
 
 ### 2.2 Mô hình kênh truyền dữ liệu
 
