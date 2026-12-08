@@ -12,12 +12,12 @@ src/uavaoi/     Mã nguồn
   model.py        Công thức năng lượng, thời gian, AoI
   split.py        Chia hoán vị thành lộ trình: tham lam / cân bằng / tối ưu X̄
   evaluate.py     Đánh giá lời giải một vòng
-  simulation.py   Mô phỏng nhiều vòng (chưa cài)
+  simulation.py   Mô phỏng nhiều vòng: năng lượng IoT, lọc nút còn sống
   ga.py           Giải thuật di truyền (DEAP)
   aco.py          Thuật toán đàn kiến MAX-MIN (MMAS)
   local_search_op.py  Local search của ACO: 2-opt, Relocate, Swap
   nn.py           Lời giải nearest-neighbor khởi đầu cho ACO
-  nsgaii.py       NSGA-II cho (K, X̄) (chưa cài)
+  nsgaii.py       NSGA-II cho mặt Pareto (K, X̄)
   mip.py          MIP với K cố định (HiGHS qua scipy)
 experiments/    Script chạy thí nghiệm
 tests/          Kiểm thử
@@ -50,7 +50,14 @@ python experiments/exp2_mip.py --quick     # chạy thử ~1,5 phút
 python experiments/exp2_mip.py             # Thí nghiệm 2 đầy đủ (~30 phút, 2 tiến trình)
 python experiments/exp3_aco.py --quick     # chạy thử vài giây
 python experiments/exp3_aco.py             # Thí nghiệm 3 đầy đủ: GA rồi ACO cùng thời gian chạy (vài giờ; chia job bằng --insts)
+python experiments/exp4_nsgaii.py --quick  # Thí nghiệm 4: mặt Pareto (K, X̄) bằng NSGA-II
+python experiments/exp3_aco.py --device RE-Mote   # Thí nghiệm 5: như Thí nghiệm 3 với RE-Mote
+python experiments/exp6_multiround.py --quick     # Thí nghiệm 6: mô phỏng nhiều vòng
+python experiments/exp7_sensitivity.py --quick    # Thí nghiệm 7: độ nhạy
+python experiments/exp3_aco.py --solomon c101 r101 rc101   # vị trí nút từ benchmark Solomon
 python experiments/bench_split.py          # đo thời gian các phép chia
 ```
+
+Trên Windows đặt `PYTHONUTF8=1` để in được tiếng Việt ra console.
 
 Kết quả ghi vào `results/exp1_target/`, `results/exp2_target/`, `results/exp3_aco/`; repo có sẵn runs.csv, summary.csv và biểu đồ của các lần chạy đầy đủ (convergence.csv quá lớn nên không đưa lên).

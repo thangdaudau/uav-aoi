@@ -34,6 +34,8 @@ creator.create("IndividualLex", list, fitness=creator.FitnessLex)
 creator.create("FitnessTarget", base.Fitness, weights=(-1.0, -1.0, -1.0))
 creator.create("IndividualTarget", list, fitness=creator.FitnessTarget)
 OBJECTIVES = ("target", "lex", "aoi")
+CROSSOVERS = ("ox", "pmx")  # Order crossover, Partially mapped crossover
+MUTATIONS = ("inversion", "shuffle")  # đảo đoạn, tráo vị trí (mutShuffleIndexes, indpb 0,05)
 _IND_CLS: dict[str, Any] = {"target": creator.IndividualTarget, "lex": creator.IndividualLex,
                             "aoi": creator.Individual}
 
@@ -46,22 +48,34 @@ def decode(inst: Instance, ind: Sequence[int], split: str) -> Result:
 
 def run_ga(inst: Instance, split: str, seed: int, pop: int = 60, ngen: int = 1000,
            cxpb: float = 0.8, mutpb: float = 0.2, tournsize: int = 3,
-           objective: str = "target", g_stall: int = 100,
+           objective: str = "target", g_stall: int = 100, crossover: str = "ox",
+           mutation: str = "inversion",
            verbose: bool = False) -> tuple[list[int], Result, list[float], float]:
     """Chạy GA.
+
+    crossover, mutation: toán tử (CROSSOVERS, MUTATIONS); mặc định OX và đảo đoạn như 3.1a, các
+    lựa chọn khác dùng cho Thí nghiệm 7 (độ nhạy).
 
     Trả về (cá thể tốt nhất, Result của nó, X̄ theo từng thế hệ, thời gian chạy). Với
     "aoi"/"lex", X̄ của cá thể tốt nhất trong quần thể; với "target", X̄ của lời giải tốt
     nhất đã gặp ở mức K nhỏ nhất đạt được.
     """
+    if crossover not in CROSSOVERS or mutation not in MUTATIONS:
+        raise ValueError(f"toán tử không hợp lệ: {crossover}, {mutation}")
     random.seed(seed)
     n = inst.n
     tb = base.Toolbox()
     tb.register("indices", random.sample, range(n), n)
     tb.register("individual", tools.initIterate, _IND_CLS[objective], tb.indices)
     tb.register("population", tools.initRepeat, list, tb.individual)
-    tb.register("mate", tools.cxOrdered)
-    tb.register("mutate", tools.mutInversion)
+    if crossover == "ox":
+        tb.register("mate", tools.cxOrdered)
+    else:
+        tb.register("mate", tools.cxPartialyMatched)
+    if mutation == "inversion":
+        tb.register("mutate", tools.mutInversion)
+    else:
+        tb.register("mutate", tools.mutShuffleIndexes, indpb=0.05)
     tb.register("select", tools.selTournament, tournsize=tournsize)
 
     t0 = time.perf_counter()

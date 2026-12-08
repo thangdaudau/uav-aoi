@@ -46,6 +46,16 @@ def p_hover() -> float:
     return p_blade() + p_induced()
 
 
+def iot_round_energy(L: npt.ArrayLike, tau: float, p_proc: float) -> FloatArray:
+    """Năng lượng một vòng của mỗi nút IoT theo (11'): E_acq + E_tx (12) + E_enc (13).
+
+    L: kích thước gói của vòng (byte), tau: thời gian mã hóa mỗi byte (s/byte), p_proc: công
+    suất vi xử lý (W).
+    """
+    size = np.asarray(L, dtype=np.float64)
+    return P.E_ACQ + P.P_TX * 8 * size / data_rate() + p_proc * size * tau
+
+
 def node_service(L: npt.ArrayLike, tau: float) -> tuple[FloatArray, FloatArray]:
     """Thời gian lơ lửng và năng lượng phục vụ của UAV tại mỗi nút.
 

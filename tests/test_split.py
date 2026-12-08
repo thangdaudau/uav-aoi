@@ -138,3 +138,71 @@ def test_ga_runs_and_is_reproducible(objective: str) -> None:
             assert res1.aoi <= curve[0] + 1e-9
         if objective == "target":  # curve: lời giải tốt nhất đã gặp, phần tử cuối là kết quả
             assert res1.aoi == pytest.approx(curve[-1])
+
+
+def brute_force_aoi_at_most(inst: Instance, perm: IntArray, K: int) -> float:
+    """X̄ nhỏ nhất trên mọi cách cắt perm thành 1..K đoạn liên tiếp khả thi pin."""
+    return min(brute_force_aoi(inst, perm, k) for k in range(1, min(K, len(perm)) + 1))
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_aoi_split_K_matches_brute_force(seed: int) -> None:
+    inst, perm = small_battery_instance(8, seed, e_bat=[30e3, 40e3, 60e3][seed % 3])
+    k_star = min_routes(inst, perm)
+    for K in (k_star, k_star + 1, k_star + 2):
+        routes = aoi_split(inst, perm, K)
+        assert len(routes) <= K and all(len(r) > 0 for r in routes)
+        assert np.array_equal(np.concatenate(routes), perm)
+        assert all(route_energy(inst, r) <= inst.e_bat for r in routes)
+        assert evaluate_routes(inst, routes).aoi == pytest.approx(
+            brute_force_aoi_at_most(inst, perm, K))
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_aoi_split_K_monotone(seed: int) -> None:
+    inst, perm = small_battery_instance(12, seed)
+    k_star = min_routes(inst, perm)
+    xs = [evaluate_routes(inst, aoi_split(inst, perm, K)).aoi for K in range(k_star, k_star + 4)]
+    assert all(b <= a + 1e-9 for a, b in zip(xs, xs[1:]))
+
+
+def test_aoi_split_K_default_and_errors() -> None:
+    inst, perm = small_battery_instance(10, 0)
+    k_star = min_routes(inst, perm)
+    assert ([r.tolist() for r in aoi_split(inst, perm)]
+            == [r.tolist() for r in aoi_split(inst, perm, k_star)])
+    with pytest.raises(ValueError):
+        aoi_split(inst, perm, k_star - 1)
+    assert len(aoi_split(inst, perm, 100)) <= 10
+
+
+def test_run_ga_operators() -> None:
+    inst = make_instance(15, 0.25, seed=0)
+    base = run_ga(inst, "aoi", seed=1, pop=20, ngen=20)
+    same = run_ga(inst, "aoi", seed=1, pop=20, ngen=20, crossover="ox", mutation="inversion")
+    assert same[0] == base[0] and same[1].aoi == base[1].aoi
+    for cx, mut in (("pmx", "inversion"), ("ox", "shuffle")):
+        ind, _, _, _ = run_ga(inst, "aoi", seed=1, pop=20, ngen=20, crossover=cx, mutation=mut)
+        assert sorted(ind) == list(range(15))
+    with pytest.raises(ValueError):
+        run_ga(inst, "aoi", seed=1, ngen=1, crossover="x")
+    with pytest.raises(ValueError):
+        run_ga(inst, "aoi", seed=1, ngen=1, mutation="x")
+
+
+def test_make_instance_packet_sizes_keeps_coords() -> None:
+    a = make_instance(20, 0.25, seed=5)
+    b = make_instance(20, 0.25, seed=5, packet_sizes=(64,))
+    assert np.array_equal(a.coords, b.coords)
+    assert np.all(b.L == 64)
+    assert np.array_equal(make_instance(20, 0.25, seed=5, packet_sizes=P.PACKET_SIZES).L, a.L)
+
+
+def test_make_instance_default_unchanged() -> None:
+    """Instance của Thí nghiệm 1–3 không đổi: gói chọn từ tuple PACKET_SIZES như bản gốc."""
+    for seed in (40_000, 120_014):
+        rng = np.random.default_rng(seed)
+        coords = rng.uniform(0, P.AREA, size=(40, 2))
+        L = rng.choice(P.PACKET_SIZES, size=40)
+        inst = make_instance(40, 0.25, seed=seed)
+        assert np.array_equal(inst.coords, coords) and np.array_equal(inst.L, L)

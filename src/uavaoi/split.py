@@ -50,7 +50,8 @@ def route_energy_matrix(inst: Instance, perm: IntArray) -> FloatArray:
 
 
 def _cuts_to_routes(perm: IntArray, cuts: list[int]) -> list[IntArray]:
-    return [perm[i:j] for i, j in zip(cuts[:-1], cuts[1:])]
+    """Các đoạn perm[i:j] giữa hai điểm cắt liên tiếp; bỏ đoạn rỗng (i == j)."""
+    return [perm[i:j] for i, j in zip(cuts[:-1], cuts[1:]) if j > i]
 
 
 def _greedy_cuts(E: FloatArray, n: int) -> list[int]:
@@ -172,8 +173,14 @@ def _max_sum(W: FloatArray, K: int) -> tuple[float, IntArray]:
     return float(g[n]), arg
 
 
-def aoi_split(inst: Instance, perm: IntArray) -> list[IntArray]:
-    """Phép chia tối ưu X̄: K* đoạn liên tiếp khả thi pin, cực tiểu X̄ = t_end - ΣT/n.
+def aoi_split(inst: Instance, perm: IntArray, K: int | None = None) -> list[IntArray]:
+    """Phép chia tối ưu X̄: tối đa K đoạn liên tiếp khả thi pin, cực tiểu X̄ = t_end - ΣT/n.
+
+    K = None: K = K* (số đoạn ít nhất, mặc định của GA/ACO). K < K* thì ValueError; K > n
+    coi như n. Với K > K* cho phép tối đa K đoạn chứ không ép đúng K: thêm một đoạn làm T của
+    các nút phía sau sớm hơn nên X̄ có thể tăng; "tối đa K" bảo đảm X̄ không tăng theo K
+    (NSGA-II, Summary.md 3.2). Cài bằng cách cho phép đoạn rỗng (đường chéo: S = 0, D = -inf)
+    trong quy hoạch động "đúng K đoạn".
 
     Với mỗi ngưỡng θ của t_end, G(θ) = max ΣT trên các cách chia có mọi D <= θ (quy hoạch
     động). X̄ tối ưu = min_θ [θ - G(θ)/n], θ chạy trên các giá trị D. G không giảm theo θ nên
@@ -181,18 +188,26 @@ def aoi_split(inst: Instance, perm: IntArray) -> list[IntArray]:
     """
     n = len(perm)
     E = route_energy_matrix(inst, perm)
-    K = len(_greedy_cuts(E, n)) - 1
+    k_star = len(_greedy_cuts(E, n)) - 1
+    if K is not None and K < k_star:
+        raise ValueError(f"K = {K} nhỏ hơn K* = {k_star} của hoán vị")
+    m = k_star if K is None else min(K, n)  # số đoạn tối đa
     D, S = route_time_matrices(inst, perm)
     ok = np.isfinite(E)
+    if m > k_star:  # đoạn rỗng: "đúng K đoạn, có thể rỗng" = "tối đa K đoạn"
+        diag = np.arange(n + 1)
+        ok[diag, diag] = True
+        D[diag, diag] = -np.inf
+        S[diag, diag] = 0.0
     # θ nhỏ nhất có cách chia khả thi: min_cách chia max D (quy hoạch động min-max)
     f = np.full(n + 1, np.inf)
     f[0] = -np.inf
     Dok = np.where(ok, D, np.inf)
-    for _ in range(K):
+    for _ in range(m):
         f = np.maximum(f[:, None], Dok).min(axis=0)
     tau_min = float(f[n])
-    g_lo, _ = _max_sum(np.where(ok & (D <= tau_min), S, -np.inf), K)
-    g_hi, _ = _max_sum(np.where(ok, S, -np.inf), K)
+    g_lo, _ = _max_sum(np.where(ok & (D <= tau_min), S, -np.inf), m)
+    g_hi, _ = _max_sum(np.where(ok, S, -np.inf), m)
     # θ > tau_min + (g_hi - g_lo)/n cho θ - G(θ)/n > tau_min - g_lo/n: không cần xét
     cand = np.unique(D[ok])
     cand = cand[(cand >= tau_min) & (cand <= tau_min + (g_hi - g_lo) / n + 1e-9)]
@@ -205,7 +220,7 @@ def aoi_split(inst: Instance, perm: IntArray) -> list[IntArray]:
         nonlocal best_val, best_arg
         if idx not in memo:
             tau = float(cand[idx])
-            g, arg = _max_sum(np.where(ok & (D <= tau), S, -np.inf), K)
+            g, arg = _max_sum(np.where(ok & (D <= tau), S, -np.inf), m)
             memo[idx] = g
             if tau - g / n < best_val:
                 best_val, best_arg = tau - g / n, arg
@@ -222,7 +237,7 @@ def aoi_split(inst: Instance, perm: IntArray) -> list[IntArray]:
         G(mid)
         stack += [(lo, mid), (mid, hi)]
     cuts = [n]
-    for k in range(K, 0, -1):
+    for k in range(m, 0, -1):
         cuts.append(int(best_arg[k][cuts[-1]]))
     return _cuts_to_routes(perm, cuts[::-1])
 

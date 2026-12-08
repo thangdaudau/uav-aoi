@@ -10,6 +10,11 @@ results/*
 !results/exp1_target/
 !results/exp2_target/
 !results/exp3_aco/
+!results/exp3_solomon/
+!results/exp4_nsgaii/
+!results/exp5_remote/
+!results/exp6_multiround/
+!results/exp7_sensitivity/
 results/*/convergence.csv
 
 # Obsidian: trạng thái cửa sổ cá nhân

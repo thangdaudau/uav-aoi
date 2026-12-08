@@ -17,6 +17,7 @@ Venv nằm ở `~/.venvs/uav` (ngoài `/mnt/d` cho nhanh). Gọi thẳng binary 
 ~/.venvs/uav/bin/python experiments/bench_split.py        # đo thời gian các phép chia
 ```
 
+- Trên Windows: venv `~/.venvs/uav/Scripts/`, gọi `pyright --pythonpath <venv>/Scripts/python.exe` (chạy trần dùng sai interpreter) và đặt `PYTHONUTF8=1` khi chạy script.
 - Pyright chạy `strict` trên `src`, `tests`, `experiments`. Hook PostToolUse (`.claude/hooks/pyright_strict.py`) kiểm tra file `.py` sau mỗi Edit/Write; sửa file bằng shell thì tự chạy `pyright` trước khi báo xong.
 - DEAP không có type hint: stub tự viết ở `typings/deap/`. Thiếu kiểu thì bổ sung stub, không rải `# type: ignore`.
 - Script thí nghiệm ghi nối từng instance vào `results/<exp>/runs.csv` ngay khi xong; chạy lại cùng lệnh (cùng `--ngen`) thì chỉ chạy các instance còn thiếu. `--ms`, `--methods`, `--configs` (exp1) dùng để chia thí nghiệm thành nhiều job. Git chỉ giữ kết quả chính thức mà Summary dùng (`results/exp1_target/`, `exp2_target/`, `exp3_aco/`), trừ `convergence.csv` (quá lớn).
@@ -32,6 +33,8 @@ instance.make_instance(M, tau, seed)      vị trí nút + kích thước gói +
       → split.SPLITS[split](inst, perm)   cắt hoán vị thành các lộ trình 0 → … → 0
       → evaluate.evaluate_routes          Result(aoi=X̄, K, t_end, energies)
 mip.solve_mip(inst, K)                    lời giải chính xác với K cố định (HiGHS qua scipy.milp)
+nsgaii.run_nsga2(inst, seed)              mặt Pareto (K, X̄): cá thể = hoán vị + gen k (số UAV tối đa)
+simulation.simulate_energy(...)           nhiều vòng: năng lượng IoT (11'), lọc nút (17f); round_instance
 ```
 
 - `model.py` chứa các công thức (năng lượng, tốc độ truyền, AoI); `params.py` là tham số mô phỏng, mọi giá trị đã đổi sang SI.
@@ -43,7 +46,10 @@ mip.solve_mip(inst, K)                    lời giải chính xác với K cố 
 - `creator.create(...)` của DEAP chạy ở mức module trong `ga.py`, nên các lớp `creator.*` là toàn cục trong tiến trình.
 - MIP phân cấp (exp2): giải `solve_mip` với K = 1, 2, … đến K đầu tiên khả thi. Test đối chiếu MIP, `aoi_split`, `balanced_split`, `min_excess` với vét cạn trên bài nhỏ.
 - `aco.py` (`run_aco`, MMAS, trả về giống `run_ga`, thêm `time_limit` để chạy cùng thời gian với GA): kiến dựng hoán vị từ trạm (khởi đầu từ `nn.nearest_neighbor`), cắt thành lộ trình (phép chia nếu đạt mức K̄, `min_excess_split` nếu chưa), `local_search_op.local_search` (2-opt, Relocate, Swap; Relocate/Swap đánh giá O(1)), nối lại thành hoán vị rồi tính fitness `(V_K̄, K*, X̄)` như GA. Mức K̄ hạ dần như GA; kẹt thì khôi phục vết mùi, rb, bs đã lưu.
-- `simulation.py` (mô phỏng nhiều vòng) mới là chỗ trống; thiết kế dự kiến ở `notes/Summary.md` mục 3.2, 4.3–4.7.
+- `aoi_split(inst, perm, K)`: K = None là K* (GA, ACO); K > K* cắt thành *tối đa* K đoạn (cho phép đoạn rỗng trong quy hoạch động), dùng cho NSGA-II. Không ép đúng K vì thêm đoạn có thể làm X̄ tăng.
+- `nsgaii.py` (`run_nsga2`, Summary 3.2): `creator.IndividualPareto` mang thuộc tính `k`; giải mã kẹp k vào [K*, K* + k_extra]; mục tiêu (K thực dùng, X̄); `tools.selNSGA2` + `algorithms.eaMuPlusLambda`. Không có vòng hạ K̄ nên có thể hụt K_min.
+- `simulation.py`: năng lượng IoT không phụ thuộc lộ trình nên `simulate_energy` chạy mọi vòng không cần bộ giải; exp6 chỉ giải bài toán một vòng ở các vòng báo cáo. `params.P_PROC` lấy từ datasheet (Summary 2.3.2). Với pin IoT 10 kJ không nút nào chết trong 100 vòng.
+- `instance.load_solomon`: vị trí nút từ `experiments/solomon-100/In/`, trạm dời về gốc, co giãn về 1000 m.
 
 ## Tài liệu và quy ước
 
@@ -53,9 +59,10 @@ mip.solve_mip(inst, K)                    lời giải chính xác với K cố 
 - Code, comment, tài liệu viết bằng tiếng Việt.
 - `report/` (báo cáo, slide) và `docs/` (PDF tham khảo) bị `.gitignore`, không commit.
 
-## Bàn giao: phần việc còn lại
+## Chạy thí nghiệm
 
-Phần còn lại giao cho agent khác: NSGA-II (`src/uavaoi/nsgaii.py` đang trống, thiết kế ở Summary mục 3.2; cài bằng DEAP như `ga.py`: `tools.selNSGA2`, `algorithms.eaMuPlusLambda`) và các thí nghiệm 4–7 (Summary mục 4.4–4.7).
+Mọi thí nghiệm 1–7 và Solomon đã chạy đủ thiết kế, kết quả ở `results/` và đã điền vào Summary 4 (kế hoạch ở `notes/plans/2026-12-07-phan-viec-con-lai.md`). Thí nghiệm 4–7 chạy trên Kaggle (5 job song song, khoảng 6,5 giờ); khi gộp kết quả từ nhiều job thì nối `runs.csv` (và `alive.csv`, `fronts.csv`, `convergence.csv` nếu có) rồi chạy lại script với `--summarize-only`.
 
 - **Chạy thí nghiệm trên Kaggle cho nhanh:** kéo repo `git@github.com:thangdaudau/kaggle-mcp.git` về, cài theo README (`uv tool install --editable .`, `claude mcp add --scope user kaggle-jobs -- ~/.local/bin/kaggle-mcp`, token Kaggle ở `~/.kaggle/access_token`). Kaggle cho tối đa 5 job CPU cùng lúc: chia job bằng `--insts` / `--ms` / `--methods` sao cho thời gian các job gần bằng nhau.
-- **Cách đóng gói job** (đã dùng cho exp3): thư mục tạm chứa `src/`, các script cần trong `experiments/`, `requirements.txt` chỉ có `deap` (numpy, scipy, matplotlib có sẵn trên Kaggle) và một script vào cho mỗi job. Script vào thêm `src`, `experiments` vào `sys.path`, đặt `sys.argv` (gồm `--out Path.cwd() / "<exp>"` để kết quả nằm trong `/kaggle/working`), rồi gọi `main()` của script thí nghiệm. Job đọc lại từ `KJOB_RESUME_DIR` nếu có, để chạy tiếp khi bị cắt ở giới hạn 12 giờ.
+- **Cách đóng gói job** (đã dùng cho exp3–7): thư mục tạm chứa `src/`, các script cần trong `experiments/`, `requirements.txt` chỉ có `deap` (numpy, scipy, matplotlib có sẵn trên Kaggle) và một script vào cho mỗi job. Script vào thêm `src`, `experiments` vào `sys.path`, đặt `sys.argv` (gồm `--out Path.cwd() / "<exp>"` để kết quả nằm trong `/kaggle/working`), rồi gọi `main()` của script thí nghiệm. Job đọc lại từ `KJOB_RESUME_DIR` nếu có, để chạy tiếp khi bị cắt ở giới hạn 12 giờ.
+- **Trên Windows**, `kaggle-mcp` dùng `fcntl` (chỉ có trên Unix) để khóa file lưu job: cần thay bằng `msvcrt.locking` trong `store.py` mới chạy được.

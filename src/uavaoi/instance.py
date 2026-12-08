@@ -2,10 +2,13 @@
 
 Vị trí nút: M thiết bị IoT đặt ngẫu nhiên trong vùng 1000 m x 1000 m, trạm tại (0, 0).
 Kích thước gói L_P thuộc {16, 32, 64} byte, sinh lại ở mỗi vòng. Có seed để tái lập.
-Xem notes/Summary.md, mục 2.1.
+Vị trí nút cũng có thể lấy từ benchmark Solomon [10] (load_solomon).
+Xem notes/Summary.md, mục 2.1 và 4.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import numpy.typing as npt
@@ -45,9 +48,37 @@ def build_instance(coords: npt.ArrayLike, L: npt.ArrayLike, tau: float,
                     p_flg=model.p_flight(), e_bat=e_bat)
 
 
-def make_instance(M: int, tau: float, seed: int, e_bat: float = P.E_BAT_UAV) -> Instance:
-    """Vị trí nút và kích thước gói ngẫu nhiên, tái lập theo seed."""
+def make_instance(M: int, tau: float, seed: int, e_bat: float = P.E_BAT_UAV,
+                  packet_sizes: Sequence[int] = P.PACKET_SIZES) -> Instance:
+    """Vị trí nút và kích thước gói ngẫu nhiên, tái lập theo seed.
+
+    packet_sizes: tập kích thước gói để chọn đều (Thí nghiệm 7 dùng một giá trị cho mọi nút).
+    Tọa độ sinh trước gói nên cùng seed cho cùng tọa độ với mọi packet_sizes.
+    """
     rng = np.random.default_rng(seed)
     coords = rng.uniform(0, P.AREA, size=(M, 2))
-    L = rng.choice(P.PACKET_SIZES, size=M)
+    L = rng.choice(np.asarray(packet_sizes, dtype=np.int64), size=M)
+    return build_instance(coords, L, tau, e_bat=e_bat)
+
+
+def load_solomon(path: Path, M: int, tau: float, seed: int,
+                 e_bat: float = P.E_BAT_UAV) -> Instance:
+    """Vị trí nút từ một file benchmark Solomon [10] (Summary.md, mục 4).
+
+    Dòng 0 của bảng CUSTOMER là trạm, lấy M khách đầu tiên. Tọa độ được dời để trạm về gốc
+    (0, 0) rồi nhân hệ số 1000 / (chiều rộng lớn nhất của 101 điểm), nên cả bản đồ trải đúng
+    1000 m theo chiều rộng nhất. Bỏ qua nhu cầu và cửa sổ thời gian; kích thước gói sinh ngẫu
+    nhiên bằng default_rng(seed) như make_instance.
+    """
+    pts: list[tuple[float, float]] = []
+    for line in path.read_text().splitlines():
+        f = line.split()
+        if len(f) == 7 and all(x.replace(".", "", 1).isdigit() for x in f):
+            pts.append((float(f[1]), float(f[2])))
+    xy = np.array(pts)
+    if M > len(xy) - 1:
+        raise ValueError(f"{path.name} chỉ có {len(xy) - 1} khách, không đủ M = {M}")
+    scale = P.AREA / float(np.ptp(xy, axis=0).max())
+    coords = (xy[1:M + 1] - xy[0]) * scale
+    L = np.random.default_rng(seed).choice(P.PACKET_SIZES, size=M)
     return build_instance(coords, L, tau, e_bat=e_bat)

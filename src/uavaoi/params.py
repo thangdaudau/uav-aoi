@@ -32,6 +32,13 @@ E_BAT_UAV = 100e3  # pin UAV (J)
 E_BAT_IOT = 10e3  # pin nút IoT (J)
 E_ACQ = 600e-6  # năng lượng thu thập dữ liệu (J)
 
+# Công suất vi xử lý khi mã hóa P_proc (W), dùng trong (13); mô hình gốc không cho giá trị [1].
+# ESP32: Modem-sleep, CPU 240 MHz hai lõi, tối đa 68 mA (ESP32 Series Datasheet v5.3, Table 4-2),
+#   nhân điện áp danh định 3,3 V.
+# RE-Mote (TI CC2538): CPU 32 MHz, 32-MHz XOSC, không radio, 13 mA ở VDD = 3 V (CC2538
+#   Datasheet SWRS096D, mục 5.4 Electrical Characteristics).
+P_PROC = {"ESP32": 0.068 * 3.3, "RE-Mote": 0.013 * 3.0}
+
 METHODS = ("CP-ABE-BSW", "KB-ABE-GPSW", "KB-ABE-YCT", "NoEnc")
 
 # Thời gian mã hóa mỗi byte (s/byte) [1, Table 3]; NoEnc: không mã hóa.

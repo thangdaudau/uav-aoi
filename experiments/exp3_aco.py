@@ -8,10 +8,13 @@ trong cùng tiến trình.
     python experiments/exp3_aco.py --quick                 # chạy thử, ghi vào results/exp3_aco_quick/
     python experiments/exp3_aco.py --insts 0 1 2           # chỉ chạy các instance này (chia job)
     python experiments/exp3_aco.py --summarize-only        # tổng hợp runs.csv đã có
+    python experiments/exp3_aco.py --device RE-Mote        # Thí nghiệm 5 (results/exp5_remote/)
+    python experiments/exp3_aco.py --solomon c101 r101     # vị trí nút Solomon (results/exp3_solomon/)
 
 Kết quả: results/exp3_aco/{runs.csv, convergence.csv, summary.csv, aoi_K_vs_M.png}.
 Mỗi instance chạy xong được ghi nối vào runs.csv/convergence.csv ngay; chạy lại chỉ chạy các
-instance chưa có trong runs.csv. Xem notes/Summary.md, mục 4.3.
+instance chưa có trong runs.csv. Xem notes/Summary.md, mục 4.3 (và 4.5: cùng thí nghiệm với
+thiết bị RE-Mote, --device RE-Mote).
 """
 
 import argparse
@@ -29,16 +32,18 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.stats import wilcoxon
 
-from exp1_split import DEVICE, MS, RESULTS, append_csv, write_csv
+from exp1_split import MS, RESULTS, append_csv, write_csv
 from uavaoi import params as P
 from uavaoi.aco import run_aco
 from uavaoi.evaluate import Result
 from uavaoi.ga import run_ga
-from uavaoi.instance import make_instance
+from uavaoi.instance import load_solomon, make_instance
 
 Row = dict[str, Any]  # một dòng CSV
 Curve = tuple[int, str, int, str, list[float]]  # (M, method, inst_id, solver, X̄ theo lần lặp)
 
+SOLOMON_DIR = Path(__file__).resolve().parent / "solomon-100" / "In"
+SOLOMON_NAMES = sorted(f.stem for f in SOLOMON_DIR.glob("*.txt"))  # inst_id = vị trí trong danh sách
 SPLIT = "aoi"
 SOLVERS = ("ga", "aco")
 INT_COLS = ("M", "inst_id", "K", "iters")
@@ -47,15 +52,24 @@ COLORS = {"ga": "#eda100", "aco": "#2a78d6"}
 LABELS = {"ga": "GA", "aco": "ACO"}
 
 
-def run_instance(task: tuple[int, str, int, int]) -> tuple[list[Row], list[Curve]]:
-    """GA rồi ACO với cùng thời gian chạy trên một instance."""
-    M, method, inst_id, ngen = task
-    inst = make_instance(M, P.TAU[DEVICE][method], seed=1000 * M + inst_id)
+def run_instance(task: tuple[int, str, int, int, str, bool]) -> tuple[list[Row], list[Curve]]:
+    """GA rồi ACO với cùng thời gian chạy trên một instance.
+
+    solomon: vị trí nút lấy từ file Solomon SOLOMON_NAMES[inst_id] (M khách đầu tiên).
+    """
+    M, method, inst_id, ngen, device, solomon = task
+    tau = P.TAU[device][method]
+    inst = (load_solomon(SOLOMON_DIR / f"{SOLOMON_NAMES[inst_id]}.txt", M, tau,
+                         seed=1000 * M + inst_id) if solomon
+            else make_instance(M, tau, seed=1000 * M + inst_id))
     seed = 100_000 * M + 1000 * P.METHODS.index(method) + inst_id  # như exp1
     _, res_ga, curve_ga, t_ga = run_ga(inst, SPLIT, seed=seed, ngen=ngen, objective="target")
     _, res_aco, curve_aco, t_aco = run_aco(inst, SPLIT, seed=seed, time_limit=t_ga)
     rows = [row(M, method, inst_id, "ga", len(curve_ga) - 1, res_ga, t_ga),
             row(M, method, inst_id, "aco", len(curve_aco) - 1, res_aco, t_aco)]
+    if solomon:
+        for r in rows:
+            r["solomon"] = SOLOMON_NAMES[inst_id]
     return rows, [(M, method, inst_id, "ga", curve_ga), (M, method, inst_id, "aco", curve_aco)]
 
 
@@ -142,13 +156,25 @@ def main() -> None:
     ap.add_argument("--ms", type=int, nargs="+", default=list(MS), help="chỉ chạy các M này")
     ap.add_argument("--methods", nargs="+", default=list(P.METHODS), choices=list(P.METHODS),
                     help="chỉ chạy các phương pháp mã hóa này")
-    ap.add_argument("--out", type=Path, help="thư mục kết quả (mặc định results/exp3_aco)")
+    ap.add_argument("--device", default="ESP32", choices=list(P.TAU),
+                    help="thiết bị IoT (RE-Mote: Thí nghiệm 5)")
+    ap.add_argument("--solomon", nargs="+", choices=SOLOMON_NAMES,
+                    help="vị trí nút từ các file Solomon này (M mặc định 100), thay cho --insts")
+    ap.add_argument("--out", type=Path,
+                    help="thư mục kết quả (mặc định results/exp3_aco, RE-Mote: results/exp5_remote)")
     ap.add_argument("--summarize-only", action="store_true")
     ap.add_argument("--quick", action="store_true", help="M = 40, 2 instance, ngen 20")
     args = ap.parse_args()
     if args.quick:
         args.instances, args.ngen, args.ms = 2, 20, [40]
-    out: Path = args.out or RESULTS / ("exp3_aco_quick" if args.quick else "exp3_aco")
+    if args.solomon:
+        args.insts = [SOLOMON_NAMES.index(s) for s in args.solomon]
+        if args.ms == list(MS):
+            args.ms = [100]
+    name = "exp3_aco" if args.device == "ESP32" else "exp5_remote"
+    if args.solomon:
+        name = "exp3_solomon" if args.device == "ESP32" else "exp5_solomon"
+    out: Path = args.out or RESULTS / (f"{name}_quick" if args.quick else name)
     out.mkdir(parents=True, exist_ok=True)
     runs_csv, conv_csv = out / "runs.csv", out / "convergence.csv"
     insts: list[int] = args.insts if args.insts is not None else list(range(args.instances))
@@ -156,7 +182,7 @@ def main() -> None:
     rows = read_runs(runs_csv)
     if not args.summarize_only:
         done = {(r["M"], r["method"], r["inst_id"]) for r in rows if r["solver"] == "aco"}
-        tasks = [(M, method, inst_id, args.ngen)
+        tasks = [(M, method, inst_id, args.ngen, args.device, bool(args.solomon))
                  for M in args.ms for method in args.methods for inst_id in insts
                  if (M, method, inst_id) not in done]
         total = len(args.ms) * len(args.methods) * len(insts)

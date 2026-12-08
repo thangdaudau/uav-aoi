@@ -183,7 +183,7 @@ $$E_i^{\text{enc}} = P_{\text{proc}} \times T_i^{\text{enc}} = P_{\text{proc}} \
 
 Trong đó:
 
-- $P_{\text{proc}}$: Công suất tiêu thụ khi vi xử lý của thiết bị IoT hoạt động xử lý thuật toán mã hóa. **Mô hình gốc không cho giá trị $P_{\text{proc}}$ [1].**
+- $P_{\text{proc}}$: Công suất tiêu thụ khi vi xử lý của thiết bị IoT hoạt động xử lý thuật toán mã hóa. **Mô hình gốc không cho giá trị $P_{\text{proc}}$ [1].** Mô phỏng nhiều vòng lấy dòng điện CPU từ datasheet nhân điện áp: ESP32, chế độ Modem-sleep, CPU 240 MHz hai lõi, tối đa 68 mA [16], ở 3,3 V danh định: $P_{\text{proc}} = 0{,}2244$ W; RE-Mote (vi điều khiển TI CC2538), CPU 32 MHz, không dùng radio, 13 mA ở $V_{DD} = 3$ V [17]: $P_{\text{proc}} = 0{,}039$ W (`params.P_PROC`).
 
 ##### 3. Ràng buộc mức năng lượng khả dụng (Battery Constraint)
 
@@ -611,18 +611,37 @@ MMAS(S_a, chia):
 
 Do $K$ chỉ nhận vài giá trị nguyên, mặt Pareto $(K, \overline{X})$ chỉ gồm vài điểm $K_{\min}, K_{\min} + 1, \dots$, mỗi điểm đi với $\overline{X}$ tốt nhất ở số UAV đó, và dừng ở $K$ mà thêm UAV không làm $\overline{X}$ giảm nữa; ở ví dụ trên là hai điểm (1 UAV; 86,0 s) và (2 UAV; 60,8 s). Mục tiêu phân cấp (2.6.4) chỉ lấy điểm đầu, $K_{\min}$; mặt Pareto cho biết mỗi UAV thêm vào đổi được bao nhiêu $\overline{X}$.
 
-TODO: Thiết kế và cài NSGA-II (DEAP) ở `src/uavaoi/nsga2.py`:
+Cài ở `src/uavaoi/nsgaii.py` (`run_nsga2`), bằng DEAP như GA:
 
-- **Cá thể:** hoán vị cùng một gen số nguyên $K$. Nếu $K < K^*$ của hoán vị thì sửa thành $K^*$; $K$ không vượt $n$.
-- **Giải mã:** phép chia tối ưu $\overline{X}$ thành đúng $K$ đoạn, với $K$ do cá thể quyết định thay cho $K^*$. Cần thêm tham số $K$ cho `aoi_split`.
-- **Mục tiêu:** cực tiểu cả $\overline{X}$ và $K$, `weights=(-1.0, -1.0)`.
-- **Toán tử:** OX và đảo đoạn cho phần hoán vị, đột biến $\pm 1$ cho $K$. Chọn lọc `tools.selNSGA2`, thuật toán `algorithms.eaMuPlusLambda`.
+- **Cá thể:** hoán vị (như 3.1a) cùng một gen số nguyên $k$: số UAV tối đa. Khởi tạo $k = K^*$ cộng một số ngẫu nhiên trong $\{0, \dots, k_{\text{extra}}\}$, với $k_{\text{extra}} = 6$.
+- **Giải mã:** $k$ được kẹp vào $[K^*, \min(n, K^* + k_{\text{extra}})]$ và ghi lại vào cá thể; phép chia tối ưu $\overline{X}$ cắt hoán vị thành **tối đa** $k$ đoạn khả thi pin (`aoi_split(inst, perm, K)`). Không ép đúng $k$ đoạn: thêm một đoạn làm $T_i$ của các nút phía sau sớm hơn nên $\overline{X} = t_{\text{end}} - \overline{T}$ có thể tăng; với "tối đa $k$", $\overline{X}$ không tăng theo $k$, đúng lập luận ở đầu mục. Cài bằng cách cho phép đoạn rỗng trong quy hoạch động.
+- **Mục tiêu:** cực tiểu $(K, \overline{X})$ với $K$ là số UAV thực dùng (có thể nhỏ hơn $k$), `weights=(-1.0, -1.0)`.
+- **Toán tử:** OX và đảo đoạn cho phần hoán vị (như 3.1a); lai ghép đổi $k$ của hai cha mẹ với xác suất 0,5, đột biến cộng $\pm 1$ vào $k$ với xác suất 0,5. Chọn lọc `tools.selNSGA2`, thuật toán `algorithms.eaMuPlusLambda` với $\mu = \lambda = 60$, $p_c = 0{,}8$, $p_m = 0{,}2$, 1000 thế hệ.
+- **Mặt trả về:** với mỗi $K$, lời giải có $\overline{X}$ nhỏ nhất trong mọi lần đánh giá; bỏ các điểm bị trội.
+- NSGA-II không có vòng hạ $\bar K$ và phần vượt pin như GA (3.1a), nên điểm đầu của mặt có thể lớn hơn $K_{\min}$: ở bài 6 nút của `tests/test_nsgaii.py`, chỉ 12/720 hoán vị cắt được thành 1 lộ trình và NSGA-II dừng ở $K = 2$ như GA ngây thơ (mỗi điểm còn lại của mặt khớp tối ưu MIP ở $K$ đó). Tham số `seeds` đưa sẵn hoán vị có $K^*$ nhỏ (ví dụ lời giải của GA) vào quần thể ban đầu với $k = K^*$; khi đó mặt bắt đầu ở $K$ của hoán vị đó.
 
 ## 4. Các thí nghiệm
 
-TODO (chung):
+**Instance Solomon** (`src/uavaoi/instance.py`, hàm `load_solomon`). Bên cạnh instance sinh ngẫu nhiên, vị trí nút có thể lấy từ benchmark Solomon [10] (`experiments/solomon-100/In/`): trạm là khách 0, lấy $M$ khách đầu; tọa độ dời để trạm về gốc rồi co giãn để 101 điểm trải đúng 1000 m theo chiều rộng nhất. Nhu cầu và cửa sổ thời gian bị bỏ qua; kích thước gói sinh như dưới đây. Chạy bằng `python experiments/exp3_aco.py --solomon c101 r101 rc101 ...` (GA và ACO cùng thời gian như Thí nghiệm 3, kết quả ở `results/exp3_solomon/`).
 
-- Thêm instance có vị trí nút lấy từ benchmark Solomon [10] (tọa độ co giãn về vùng 1000 × 1000 m) bên cạnh instance sinh ngẫu nhiên, để có dữ liệu benchmark đã công bố.
+Kết quả trên c101, r101, rc101, $M = 100$, ESP32, mỗi file một instance (seed theo thứ tự tên file):
+
+| Phương pháp | File | $K$ GA | $K$ ACO | $\overline{X}$ GA (s) | $\overline{X}$ ACO (s) | Thời gian (s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| CP-ABE-BSW | c101 | 6 | 5 | 238,4 | 253,9 | 106 |
+| CP-ABE-BSW | r101 | 7 | 6 | 234,9 | 233,2 | 114 |
+| CP-ABE-BSW | rc101 | 7 | 5 | 227,0 | 254,4 | 120 |
+| KB-ABE-GPSW | c101 | 4 | 3 | 235,8 | 211,0 | 99 |
+| KB-ABE-GPSW | r101 | 4 | 3 | 240,8 | 246,8 | 89 |
+| KB-ABE-GPSW | rc101 | 4 | 3 | 230,8 | 212,3 | 105 |
+| KB-ABE-YCT | c101 | 4 | 3 | 216,9 | 200,0 | 103 |
+| KB-ABE-YCT | r101 | 4 | 3 | 237,4 | 232,4 | 82 |
+| KB-ABE-YCT | rc101 | 4 | 3 | 222,5 | 208,8 | 96 |
+| NoEnc | c101 | 2 | 1 | 163,6 | 117,6 | 86 |
+| NoEnc | r101 | 2 | 1 | 191,1 | 197,7 | 78 |
+| NoEnc | rc101 | 3 | 1 | 182,2 | 164,1 | 111 |
+
+Như trên instance ngẫu nhiên (4.3), ACO dùng ít UAV hơn GA ở cả 12 bài (ít hơn 1–2 UAV). Dù ít UAV hơn, $\overline{X}$ của ACO thấp hơn ở 8/12 bài; cao hơn ở r101 với KB-ABE-GPSW và NoEnc, và ở c101, rc101 với CP-ABE-BSW. Vị trí nút gom cụm (c101) có lợi nhất cho ACO: NoEnc c101 chỉ cần 1 UAV và $\overline{X}$ thấp hơn GA 28%. Mỗi file chỉ có một instance nên không kiểm định thống kê.
 
 **Sinh dữ liệu** (`src/uavaoi/instance.py`, hàm `make_instance`). Mỗi instance là một bài toán một vòng gồm:
 
@@ -817,29 +836,177 @@ TODO (chung):
 
 ### 4.4 Thí nghiệm 4: NSGA-II
 
-TODO:
+**Mục đích.** Vẽ mặt Pareto $(K, \overline{X})$ (3.2) và trả lời câu hỏi thêm một UAV thì $\overline{X}$ giảm được bao nhiêu; đặt lời giải của GA và ACO với mục tiêu phân cấp lên cùng hình.
 
-- Vẽ mặt Pareto $(K, \overline{X})$ cho từng kịch bản $(M, \text{phương pháp mã hóa})$; đặt các lời giải của GA với mục tiêu phân cấp lên cùng hình.
-- Tính hypervolume; trả lời câu hỏi thêm một UAV thì $\overline{X}$ giảm được bao nhiêu.
+**Thiết lập.**
+
+- ESP32, 4 phương pháp mã hóa, $M \in \{40, 80, 120\}$, mỗi kịch bản 5 instance (instance và seed như Thí nghiệm 1), tổng 60 instance. NSGA-II tham số như 3.2 (1000 thế hệ), $k_{\text{extra}} = 12$.
+- Trên mỗi instance, GA (3.1a, phép chia tối ưu $\overline{X}$, cùng seed nên cho đúng lời giải của Thí nghiệm 1) chạy trước; hoán vị của GA được đưa sẵn vào quần thể ban đầu của NSGA-II (`seeds`), vì tự NSGA-II không có vòng hạ $\bar K$ và chạy thử không có GA cho mặt luôn bắt đầu ở $K$ của GA cộng 1. Điểm ACO (Thí nghiệm 3) đọc từ `runs.csv` của thí nghiệm đó.
+- Hypervolume tính riêng từng instance với điểm tham chiếu $(\max K + 1,\; 1{,}1 \max \overline{X})$ trên mọi điểm của instance (mặt NSGA-II, GA, ACO). "Thêm một UAV" là mức giảm $\overline{X}$ (s và %) từ điểm đầu đến điểm thứ hai của mặt, chia cho chênh lệch $K$. Cột `capped` đánh dấu mặt có điểm $K$ lớn nhất chạm trần $K^* + k_{\text{extra}}$; khi đó mặt có thể bị cắt cụt ở phía $K$ lớn.
+- Lệnh chạy: `python experiments/exp4_nsgaii.py --k-extra 12`. Kết quả ở `results/exp4_nsgaii/` (fronts.csv, summary.csv, pareto_<phương pháp>.png).
+
+**Kết quả.** Trung bình trên 5 instance. "$K_{\min}$" là $K$ nhỏ nhất trên mặt NSGA-II; "Số điểm" là số điểm của mặt; "Thêm một UAV" là mức giảm $\overline{X}$ từ điểm đầu sang điểm thứ hai của mặt; HV là hypervolume; "Chạm trần" là số instance có mặt chạm $K^* + k_{\text{extra}}$; "Thời gian" là thời gian NSGA-II trên một instance (không tính GA).
+
+| Phương pháp | $M$ | $K_{\min}$ NSGA-II | $K$ GA | $K$ ACO | Số điểm | Thêm một UAV (s) | Thêm một UAV (%) | HV NSGA-II | HV GA | HV ACO | Chạm trần | Thời gian (s) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CP-ABE-BSW | 40 | 3,0 | 3,0 | 2,8 | 11,6 | 41,2 | 19,0% | 1801 | 399 | 553 | 1/5 | 265 |
+| CP-ABE-BSW | 80 | 6,0 | 6,0 | 4,6 | 12,8 | 15,2 | 6,8% | 1797 | 698 | 385 | 3/5 | 717 |
+| CP-ABE-BSW | 120 | 9,8 | 9,8 | 6,8 | 11,0 | 8,0 | 3,6% | 1565 | 803 | 438 | 2/5 | 1780 |
+| KB-ABE-GPSW | 40 | 2,0 | 2,0 | 2,0 | 12,6 | 51,7 | 25,7% | 1812 | 277 | 814 | 2/5 | 321 |
+| KB-ABE-GPSW | 80 | 4,0 | 4,0 | 3,0 | 12,6 | 30,3 | 13,8% | 1608 | 300 | 550 | 4/5 | 678 |
+| KB-ABE-GPSW | 120 | 6,0 | 6,0 | 3,8 | 13,6 | 12,0 | 5,3% | 1727 | 533 | 444 | 5/5 | 1697 |
+| KB-ABE-YCT | 40 | 2,0 | 2,0 | 2,0 | 11,6 | 50,7 | 25,9% | 1573 | 249 | 730 | 2/5 | 292 |
+| KB-ABE-YCT | 80 | 4,0 | 4,0 | 2,4 | 13,0 | 23,0 | 10,8% | 1998 | 728 | 451 | 4/5 | 741 |
+| KB-ABE-YCT | 120 | 6,0 | 6,0 | 3,2 | 12,8 | 12,1 | 5,3% | 1950 | 807 | 486 | 5/5 | 1451 |
+| NoEnc | 40 | 1,0 | 1,0 | 1,0 | 6,6 | 50,7 | 37,7% | 614 | 102 | 292 | 0/5 | 208 |
+| NoEnc | 80 | 2,6 | 2,6 | 1,0 | 12,2 | 31,1 | 18,5% | 1360 | 249 | 486 | 2/5 | 667 |
+| NoEnc | 120 | 4,0 | 4,0 | 1,0 | 13,0 | 17,2 | 8,8% | 1479 | 303 | 429 | 3/5 | 1537 |
+
+![Mặt Pareto, KB-ABE-YCT](../results/exp4_nsgaii/pareto_KB-ABE-YCT.png)
+
+**Nhận xét.**
+
+- **Thêm UAV giảm $\overline{X}$ mạnh ở UAV đầu, rồi chậm dần.** Thêm một UAV so với $K_{\min}$ giảm $\overline{X}$ 15–40% ở $M = 40$, 5–29% ở $M = 80$ và 2–12% ở $M = 120$ (theo từng instance). Mặt giảm đều đến $K$ lớn: KB-ABE-YCT $M = 40$ instance 0 đi từ 195,8 s ở $K = 2$ xuống 61,4 s ở $K = 12$; ở $M = 120$ instance 0 đi từ 221,4 s ở $K = 6$ xuống 101,1 s ở $K = 19$. Đánh đổi giữa số UAV và $\overline{X}$ vì vậy kéo dài trên cả khoảng $K$ khảo sát, không có điểm gãy rõ.
+- **$K_{\min}$ của NSGA-II bằng $K$ của GA ở cả 60 instance**, nhờ đưa hoán vị GA vào quần thể ban đầu. Tại $K_{\min}$, $\overline{X}$ của NSGA-II bằng hoặc thấp hơn GA (nhiều nhất 18,6%, NoEnc $M = 40$ instance 0).
+- **ACO trội hơn mặt NSGA-II ở phía $K$ nhỏ.** Ở 19 instance ACO cùng $K$ với $K_{\min}$ của NSGA-II (đều ở $M = 40$), và $\overline{X}$ của ACO thấp hơn điểm đầu của mặt 7–21%, tức điểm ACO trội hơn điểm đó. Ở 41 instance còn lại (cả 40 instance $M \in \{80, 120\}$ và 1 instance $M = 40$), ACO dùng ít UAV hơn $K_{\min}$ của NSGA-II, nên mặt NSGA-II không có điểm nào ở $K$ đó. Mặt NSGA-II vì thế chỉ đáng tin ở phía $K$ lớn; phía $K$ nhỏ nên ghép thêm lời giải ACO.
+- **Trần $k_{\text{extra}} = 12$ bị chạm ở 33/60 instance**, nhiều hơn khi $M$ tăng (5/20 ở $M = 40$, 13/20 ở $M = 80$, 15/20 ở $M = 120$): ở các instance đó mặt có thể còn kéo dài. Hypervolume của NSGA-II lớn hơn GA và ACO nhiều lần chủ yếu vì mặt có trung bình 7–14 điểm còn GA và ACO mỗi bộ chỉ một điểm.
+- Thời gian NSGA-II tăng nhanh theo $M$: khoảng 3–5 phút một instance ở $M = 40$, 11–12 phút ở $M = 80$ và 24–30 phút ở $M = 120$ (chạy song song 4 tiến trình trên Kaggle).
 
 ### 4.5 Thí nghiệm 5: thiết bị RE-Mote
 
-TODO: Như Thí nghiệm 3 (GA và ACO cùng thời gian chạy) với RE-Mote [1, Fig. 3].
+**Mục đích.** Như Thí nghiệm 3 (GA và ACO cùng thời gian chạy) với RE-Mote [1, Fig. 3]: thời gian mã hóa mỗi byte lớn hơn ESP32 1,6–1,9 lần (2.4).
+
+**Thiết lập.** Như 4.3, thay ESP32 bằng RE-Mote; cùng instance (tọa độ, kích thước gói) và seed, tổng 300 instance. Lệnh chạy: `python experiments/exp3_aco.py --device RE-Mote`. Kết quả ở `results/exp5_remote/` (runs.csv, summary.csv, aoi_K_vs_M.png).
+
+**Kết quả: số UAV.** Các cột như bảng đầu của 4.3; cột cuối là $K$ của GA / ACO với ESP32 (Thí nghiệm 3) trên cùng instance.
+
+| Phương pháp | $M$ | $K$ GA | $K$ ACO | $\overline{X}$ GA (s) | $\overline{X}$ ACO (s) | Ít UAV hơn GA | Thời gian (s) | Lần lặp ACO | $K$ ESP32 (GA / ACO) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CP-ABE-BSW | 40 | 4,20 | 3,93 | 215,8 ± 9,2 | 212,2 ± 13,2 | 4/15 | 52 | 392 (352–523) | 3,00 / 2,93 |
+| CP-ABE-BSW | 60 | 6,27 | 5,27 | 222,0 ± 9,0 | 247,4 ± 17,9 | 15/15 | 70 | 288 (253–358) | 4,73 / 3,87 |
+| CP-ABE-BSW | 80 | 8,60 | 6,93 | 221,2 ± 7,5 | 249,5 ± 9,6 | 15/15 | 106 | 269 (219–356) | 6,20 / 4,80 |
+| CP-ABE-BSW | 100 | 10,60 | 8,33 | 226,4 ± 5,7 | 258,7 ± 8,7 | 15/15 | 236 | 264 (215–349) | 7,73 / 5,80 |
+| CP-ABE-BSW | 120 | 13,20 | 10,27 | 228,0 ± 5,5 | 260,9 ± 5,1 | 15/15 | 333 | 277 (207–454) | 9,53 / 6,80 |
+| KB-ABE-GPSW | 40 | 3,00 | 2,27 | 209,4 ± 7,6 | 227,7 ± 27,2 | 11/15 | 50 | 554 (383–647) | 2,00 / 2,00 |
+| KB-ABE-GPSW | 60 | 4,07 | 3,13 | 226,2 ± 12,8 | 243,1 ± 14,2 | 14/15 | 62 | 327 (253–377) | 3,00 / 2,00 |
+| KB-ABE-GPSW | 80 | 5,73 | 4,07 | 225,7 ± 11,6 | 249,7 ± 9,6 | 15/15 | 90 | 271 (214–331) | 4,00 / 3,00 |
+| KB-ABE-GPSW | 100 | 7,07 | 5,00 | 231,5 ± 6,5 | 252,6 ± 4,7 | 15/15 | 200 | 250 (217–330) | 5,07 / 3,00 |
+| KB-ABE-GPSW | 120 | 8,73 | 6,00 | 234,4 ± 8,2 | 258,4 ± 5,4 | 15/15 | 261 | 243 (205–304) | 6,07 / 3,80 |
+| KB-ABE-YCT | 40 | 2,60 | 2,00 | 210,7 ± 19,6 | 223,0 ± 9,6 | 9/15 | 49 | 564 (430–666) | 2,00 / 2,00 |
+| KB-ABE-YCT | 60 | 3,93 | 3,00 | 218,2 ± 13,6 | 223,6 ± 17,7 | 14/15 | 66 | 358 (284–419) | 3,00 / 2,00 |
+| KB-ABE-YCT | 80 | 5,07 | 3,80 | 226,3 ± 10,4 | 236,7 ± 16,9 | 15/15 | 83 | 268 (240–369) | 4,00 / 2,53 |
+| KB-ABE-YCT | 100 | 6,27 | 4,13 | 232,5 ± 8,1 | 261,5 ± 14,4 | 15/15 | 183 | 282 (205–449) | 5,00 / 3,00 |
+| KB-ABE-YCT | 120 | 7,80 | 5,00 | 234,5 ± 4,2 | 265,5 ± 10,5 | 15/15 | 240 | 256 (200–328) | 6,00 / 3,13 |
+| NoEnc | 40 | 1,00 | 1,00 | 142,6 ± 12,1 | 118,0 ± 7,1 | 0/15 | 41 | 161 (141–222) | 1,00 / 1,00 |
+| NoEnc | 60 | 2,00 | 1,00 | 161,8 ± 10,3 | 140,9 ± 6,6 | 15/15 | 62 | 89 (78–102) | 2,00 / 1,00 |
+| NoEnc | 80 | 2,60 | 1,00 | 179,4 ± 11,8 | 166,1 ± 8,9 | 15/15 | 87 | 123 (95–163) | 2,60 / 1,00 |
+| NoEnc | 100 | 3,00 | 1,00 | 199,8 ± 8,3 | 181,0 ± 7,5 | 15/15 | 159 | 186 (111–295) | 3,00 / 1,00 |
+| NoEnc | 120 | 3,87 | 1,00 | 205,2 ± 9,2 | 200,9 ± 4,7 | 15/15 | 226 | 314 (201–449) | 3,87 / 1,00 |
+
+**Kết quả: $\overline{X}$ ở cùng $K$.** Các cột như bảng thứ hai của 4.3.
+
+| Phương pháp | $M$ | Cùng $K$ | Giảm | Thắng | p |
+| --- | --- | --- | --- | --- | --- |
+| CP-ABE-BSW | 40 | 11 | 5,39% | 10/11 | 2,9e-03 |
+| KB-ABE-GPSW | 40 | 4 | 12,18% | 4/4 | 0,125 |
+| KB-ABE-GPSW | 60 | 1 | 1,84% | 1/1 | – |
+| KB-ABE-YCT | 40 | 6 | 7,05% | 6/6 | 0,031 |
+| KB-ABE-YCT | 60 | 1 | 16,14% | 1/1 | – |
+| NoEnc | 40 | 15 | 16,88% | 15/15 | 6,1e-05 |
+
+![X̄ và K theo M, GA và ACO, RE-Mote](../results/exp5_remote/aoi_K_vs_M.png)
+
+**Nhận xét.**
+
+- **RE-Mote cần nhiều UAV hơn ESP32** ở mọi phương pháp có mã hóa, và chênh lệch tăng theo $M$: ở $M = 120$, GA cần 13,2 UAV với CP-ABE-BSW (ESP32: 9,53), ACO cần 10,27 (ESP32: 6,80). Mã hóa chậm hơn kéo dài thời gian UAV ở mỗi nút nên mỗi UAV phục vụ được ít nút hơn với cùng pin. NoEnc không mã hóa nên $K$ và $\overline{X}$ trùng với Thí nghiệm 3.
+- **Kết luận của Thí nghiệm 3 giữ nguyên với RE-Mote.** ACO dùng ít UAV hơn GA ở 262/300 instance, không instance nào nhiều hơn. Trên 38 instance cùng $K$, ACO cho $\overline{X}$ thấp hơn ở 37. Mức giảm có ý nghĩa sau hiệu chỉnh Bonferroni ($0{,}0025$) chỉ ở NoEnc $M = 40$; CP-ABE-BSW $M = 40$ ($p = 0{,}0029$) sát ngưỡng.
+- **Ít UAV hơn thì $\overline{X}$ thường cao hơn, rõ hơn ESP32.** Trên 262 instance ACO ít UAV hơn, $\overline{X}$ của ACO cao hơn GA ở 204 và thấp hơn ở 58 (ESP32: 135 và 104); 58 instance thấp hơn chủ yếu là NoEnc. Với RE-Mote ACO tiết kiệm nhiều UAV hơn (đến 2,9 UAV ở CP-ABE-BSW $M = 120$) và trả giá bằng $\overline{X}$ trung bình cao hơn 5–14% ở các phương pháp có mã hóa với $M \ge 80$.
+- **ACO chạy được 89–564 lần lặp** trong thời gian GA chạy 1000 thế hệ (41–333 s mỗi instance, đo trên Kaggle).
 
 ### 4.6 Thí nghiệm 6: mô phỏng nhiều vòng
 
-TODO:
+**Mục đích.** $\overline{X}$, $K$ theo vòng và số nút cạn năng lượng [1, Fig. 4–6].
 
-- $M = 100$, 100 vòng, ESP32 và RE-Mote [1, Fig. 4–6]. Đo $\overline{X}$, $K$ theo vòng và số nút cạn năng lượng.
-- Cài `src/uavaoi/simulation.py`; chọn giá trị $P_{\text{proc}}$ kèm nguồn trích dẫn (2.3.2).
-- Lưu kết quả sau mỗi vòng để chạy tiếp được khi bị ngắt. Khối lượng tính toán lớn: có thể giảm số thế hệ của GA, hoặc chỉ báo cáo các vòng 40, 60, 80, 100 [1].
+**Thiết lập.**
+
+- $M = 100$, 100 vòng, ESP32 và RE-Mote, 4 phương pháp mã hóa, 3 instance (tọa độ sinh bằng seed $1000M + \ell$, cố định qua các vòng; kích thước gói vòng $r$ sinh lại bằng seed $(1000M + \ell, r)$).
+- Vòng lặp năng lượng (`src/uavaoi/simulation.py`): ở vòng $r$, nút còn sống nếu chưa chết và năng lượng còn lại lớn hơn $E^{\text{th}} = E^{\text{enc}} + E^{\text{tx}}$ của gói vòng $r$ (17f); nút đã chết thì chết vĩnh viễn; nút sống bị trừ năng lượng theo (11'). $P_{\text{proc}}$ ở 2.3.2.
+- Năng lượng IoT không phụ thuộc lộ trình (đầu mục 2), nên vòng lặp năng lượng chạy cho cả 100 vòng, còn bài toán một vòng chỉ giải ở vòng 1, 20, 40, 60, 80, 100, bằng GA (1000 thế hệ) rồi ACO cùng thời gian như Thí nghiệm 3. Khi còn tối đa 3 nút thì vét cạn mọi hoán vị.
+- **Với pin IoT 10 kJ không nút nào cạn năng lượng trong 100 vòng:** một vòng tốn nhiều nhất $P_{\text{proc}} \cdot 64 \cdot \tau \approx 9$ J (ESP32, CP-ABE-BSW), tức dưới 0,9 kJ cho 100 vòng. Chạy thêm kịch bản pin IoT 300 J để thấy ảnh hưởng của nút chết.
+- Lệnh chạy: `python experiments/exp6_multiround.py` và `python experiments/exp6_multiround.py --e-bat-iot 300`. Kết quả ở `results/exp6_multiround/` (alive.csv, runs.csv, summary.csv, rounds_e<pin>.png).
+
+**Kết quả: nút cạn năng lượng (pin 300 J).** Chỉ ESP32 + CP-ABE-BSW có nút chết: nút đầu tiên chết ở vòng 47–48, một nửa số nút ở vòng 58–59, toàn bộ ở vòng 69–73 (3 instance). Vòng 60 trung bình còn 25,3 nút, $K$ giảm còn 2,33 (GA) và 2,0 (ACO), $\overline{X}$ còn khoảng 180 s; từ vòng 80 không còn nút nào. Mọi kịch bản khác còn đủ 100 nút sau 100 vòng; năng lượng còn lại thấp nhất ở vòng 100 là 33–40 J (ESP32, KB-ABE-GPSW), 58–64 J (ESP32, KB-ABE-YCT), 131–226 J ở RE-Mote. RE-Mote tiêu thụ ít năng lượng hơn ESP32 dù mã hóa chậm hơn, vì $P_{\text{proc}}$ của CC2538 (0,039 W) nhỏ hơn ESP32 (0,224 W) gần 6 lần (2.3.2).
+
+**Kết quả: $K$ và $\overline{X}$ theo vòng (pin 10 kJ, đủ 100 nút ở mọi vòng).** Trung bình trên 3 instance; "$K$" là khoảng giá trị qua 6 vòng giải; "$\overline{X}$" là trung bình qua 6 vòng (nhỏ nhất–lớn nhất). Với pin 300 J các số trùng bảng này, trừ ESP32 + CP-ABE-BSW từ vòng 60 (nêu trên) và vài sai khác dưới 2% ở ACO, vì ACO dừng theo thời gian chạy thực.
+
+| Thiết bị | Phương pháp | $K$ GA | $K$ ACO | $\overline{X}$ GA (s) | $\overline{X}$ ACO (s) |
+| --- | --- | --- | --- | --- | --- |
+| ESP32 | CP-ABE-BSW | 7,0–8,0 | 5,0–6,0 | 231,9 (228,1–237,9) | 259,2 (249,3–268,1) |
+| ESP32 | KB-ABE-GPSW | 5,0 | 3,0 | 228,0 (224,2–232,6) | 245,0 (233,3–252,6) |
+| ESP32 | KB-ABE-YCT | 5,0 | 3,0 | 224,2 (220,9–227,1) | 229,5 (219,3–236,7) |
+| ESP32 | NoEnc | 3,0 | 1,0 | 197,6 (187,6–203,9) | 178,6 (177,8–179,7) |
+| RE-Mote | CP-ABE-BSW | 10,0–11,0 | 8,0–9,0 | 225,8 (218,7–231,2) | 254,9 (250,9–258,6) |
+| RE-Mote | KB-ABE-GPSW | 7,0–7,3 | 5,0 | 230,1 (227,5–239,0) | 253,9 (239,9–267,3) |
+| RE-Mote | KB-ABE-YCT | 6,0–6,3 | 4,0–4,3 | 233,4 (227,3–238,5) | 260,3 (247,8–273,7) |
+| RE-Mote | NoEnc | 3,0 | 1,0 | 197,6 (187,6–203,9) | 178,8 (177,8–180,3) |
+
+![K, X̄ và số nút sống theo vòng, pin 300 J](../results/exp6_multiround/rounds_e300.png)
+
+**Nhận xét.**
+
+- **Khi số nút sống không đổi, $K$ gần như không đổi qua các vòng:** $K$ trung bình trên 3 instance dao động không quá 1 UAV, do kích thước gói sinh lại mỗi vòng. $\overline{X}$ dao động trong khoảng ±6% quanh trung bình.
+- **Nút chết làm bài toán nhỏ lại:** với ESP32 + CP-ABE-BSW pin 300 J, ở vòng 60 chỉ còn khoảng một phần tư số nút nên cần 2–3 UAV thay vì 5–8. Mạng sống được khoảng 70 vòng, nút đầu tiên chết ở khoảng vòng 48.
+- **ACO luôn dùng ít UAV hơn GA 2–3 chiếc,** như Thí nghiệm 3 và 5 ở $M = 100$. $\overline{X}$ của ACO cao hơn GA ở mọi phương pháp có mã hóa (2–13%), nhưng thấp hơn ở NoEnc dù chỉ dùng 1 UAV.
+- **RE-Mote cần nhiều UAV hơn ESP32** (ACO: 8–9 so với 5–6 ở CP-ABE-BSW, 4–5 so với 3 ở KB-ABE), khớp với Thí nghiệm 5. NoEnc không mã hóa nên hai thiết bị cho cùng kết quả (ACO sai khác nhỏ do dừng theo thời gian).
 
 ### 4.7 Thí nghiệm 7: độ nhạy
 
-TODO:
+**Mục đích.** Ảnh hưởng của tham số GA và tham số mô hình lên $K$ và $\overline{X}$.
 
-- Tham số GA: kích thước quần thể, số thế hệ, $p_c$, $p_m$, toán tử (OX vs lai ghép PMX - partially mapped crossover, đảo đoạn vs `mutShuffleIndexes`); vẽ đường hội tụ.
-- Tham số mô hình: $E_{\text{battery}}^{\text{UAV}}$, kích thước gói.
+**Thiết lập.**
+
+- ESP32, KB-ABE-YCT, $M = 80$, 10 instance (instance và seed như Thí nghiệm 1). Cấu hình gốc là GA của 3.1a; mỗi cấu hình khác chỉ đổi một yếu tố:
+    - kích thước quần thể 30, 120; số thế hệ gấp đôi (2000; đường hội tụ cho cả 250/500/1000/2000);
+    - $p_c \in \{0{,}6;\, 0{,}9;\, 1{,}0\}$, $p_m \in \{0{,}05;\, 0{,}1;\, 0{,}4\}$;
+    - lai ghép PMX thay OX; đột biến `mutShuffleIndexes` (xác suất mỗi gen 0,05) thay đảo đoạn;
+    - pin UAV 60, 80, 120, 150 kJ; mọi nút cùng kích thước gói 16, 32 hoặc 64 byte.
+- Đo $K$, $\overline{X}$; so với cấu hình gốc trên các instance cùng $K$ (Wilcoxon theo cặp). Đường hội tụ là $\overline{X}$ của lời giải tốt nhất ở mức $K$ nhỏ nhất đã đạt, nên nhảy lên khi GA hạ được $K$: đọc $\overline{X}$ kèm $K$.
+- Lệnh chạy: `python experiments/exp7_sensitivity.py` (mặc định $M = 80$, 10 instance; trên Kaggle chia hai nửa `--insts 0 1 2 3 4` và `--insts 5 6 7 8 9` rồi gộp `runs.csv`). Kết quả ở `results/exp7_sensitivity/` (runs.csv, summary.csv, convergence.png, model_params.png).
+
+**Kết quả.** Trung bình trên 10 instance. "Chênh $\overline{X}$" là chênh lệch so với cấu hình gốc, tính theo % $\overline{X}$ gốc, trung bình trên các instance cùng $K$ với gốc; "Cùng $K$" là số instance đó; p-value của Wilcoxon theo cặp trên các instance đó.
+
+| Cấu hình | $K$ | $\overline{X}$ (s) | Cùng $K$ | Chênh $\overline{X}$ | p-value | Thời gian (s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| gốc (quần thể 60, 1000 thế hệ, $p_c = 0{,}8$, $p_m = 0{,}2$, OX, đảo đoạn) | 4,00 | 216,0 ± 9,5 | – | – | – | 115 |
+| quần thể 30 | 4,00 | 228,6 ± 9,5 | 10 | +5,9% | 0,004 | 55 |
+| quần thể 120 | 4,00 | 208,2 ± 12,2 | 10 | −3,6% | 0,049 | 234 |
+| 2000 thế hệ | 4,00 | 212,4 ± 9,9 | 10 | −1,7% | 0,002 | 249 |
+| $p_c = 0{,}6$ | 3,90 | 222,4 ± 7,6 | 9 | +2,0% | 0,426 | 87 |
+| $p_c = 0{,}9$ | 4,00 | 214,9 ± 7,9 | 10 | −0,4% | 0,557 | 121 |
+| $p_c = 1{,}0$ | 4,00 | 236,4 ± 11,7 | 10 | +9,6% | 0,006 | 80 |
+| $p_m = 0{,}05$ | 3,90 | 231,8 ± 6,7 | 9 | +6,5% | 0,004 | 115 |
+| $p_m = 0{,}1$ | 4,00 | 223,7 ± 7,0 | 10 | +3,7% | 0,027 | 118 |
+| $p_m = 0{,}4$ | 4,00 | 225,7 ± 11,7 | 10 | +4,6% | 0,064 | 92 |
+| PMX | 4,00 | 225,1 ± 5,2 | 10 | +4,4% | 0,049 | 115 |
+| `mutShuffleIndexes` | 4,00 | 229,7 ± 11,5 | 10 | +6,5% | 0,027 | 108 |
+| pin UAV 60 kJ | 6,20 | 140,6 ± 2,6 | 0 | – | – | 120 |
+| pin UAV 80 kJ | 5,00 | 178,5 ± 8,3 | 0 | – | – | 121 |
+| pin UAV 120 kJ | 3,00 | 269,1 ± 10,4 | 0 | – | – | 100 |
+| pin UAV 150 kJ | 3,00 | 295,4 ± 18,9 | 0 | – | – | 127 |
+| gói 16 byte | 3,00 | 207,1 ± 8,5 | 0 | – | – | 112 |
+| gói 32 byte | 3,80 | 220,0 ± 14,8 | 8 | −0,8% | 1,000 | 119 |
+| gói 64 byte | 5,00 | 238,2 ± 5,6 | 0 | – | – | 109 |
+
+![Đường hội tụ](../results/exp7_sensitivity/convergence.png)
+
+![Ảnh hưởng của pin UAV và kích thước gói](../results/exp7_sensitivity/model_params.png)
+
+**Nhận xét.**
+
+- **Tham số GA hầu như không đổi $K$** ở $M = 80$: cấu hình gốc cho $K = 4$ ở cả 10 instance; chỉ $p_c = 0{,}6$ và $p_m = 0{,}05$ mỗi cấu hình hạ được $K$ xuống 3 ở 1 instance. Chênh lệch chủ yếu ở $\overline{X}$.
+- **Quần thể lớn và nhiều thế hệ có lợi, nhưng ít.** Quần thể 120 giảm $\overline{X}$ 3,6% (p = 0,049) và tốn gấp đôi thời gian; 2000 thế hệ giảm 1,7% (p = 0,002), cũng gấp đôi thời gian. Quần thể 30 tăng 5,9% (p = 0,004).
+- **Cấu hình gốc tốt hơn hoặc ngang mọi biến thể toán tử.** $p_c = 1{,}0$ tệ nhất (+9,6%, p = 0,006), có thể vì mọi cá thể đều bị lai và mất hoán vị tốt. $p_m = 0{,}05$ (+6,5%), $p_m = 0{,}1$ (+3,7%), PMX (+4,4%) và `mutShuffleIndexes` (+6,5%) đều làm $\overline{X}$ tăng với p < 0,05. $p_c = 0{,}6$, $p_c = 0{,}9$ và $p_m = 0{,}4$ không khác gốc có ý nghĩa (p > 0,05).
+- **Tham số mô hình ảnh hưởng mạnh hơn tham số GA.** Pin UAV quyết định $K$: 60 kJ cần 6,2 UAV và $\overline{X}$ giảm còn 141 s; 120 và 150 kJ chỉ cần 3 UAV nhưng $\overline{X}$ tăng lên 269 và 295 s. Đây là đánh đổi giữa $K$ và $\overline{X}$ của Thí nghiệm 4 nhìn từ phía pin. Kích thước gói tác động lên thời gian mã hóa, truyền và năng lượng: gói 16 byte chỉ cần 3 UAV với $\overline{X}$ 207 s (thấp hơn gốc dù ít UAV hơn), gói 64 byte cần 5 UAV với $\overline{X}$ 238 s. Gói 32 byte gần với gốc (kích thước gói gốc thay đổi theo nút): 8/10 instance giữ $K = 4$ và $\overline{X}$ không khác gốc (p = 1,0).
 
 ## Tài liệu tham khảo
 
@@ -872,4 +1039,8 @@ TODO:
 [14] C. Blum, C. Cotta, A. J. Fernández, J. E. Gallardo, and M. Mastrolilli, "Hybridizations of metaheuristics with branch & bound derivates," in C. Blum, M. J. Blesa Aguilera, A. Roli, and M. Sampels (eds.), _Hybrid Metaheuristics_, Studies in Computational Intelligence, vol. 114, Springer, 2008, pp. 85–116. doi: [10.1007/978-3-540-78295-7_4](https://doi.org/10.1007/978-3-540-78295-7_4).
 
 [15] T. Vidal, "Hybrid genetic search for the CVRP: Open-source implementation and SWAP* neighborhood," _Computers & Operations Research_, vol. 140, p. 105643, 2022. doi: [10.1016/j.cor.2021.105643](https://doi.org/10.1016/j.cor.2021.105643).
+
+[16] Espressif Systems, _ESP32 Series Datasheet_, version 5.3, Table 4-2 "Power Consumption by Power Modes". [https://documentation.espressif.com/esp32_datasheet_en.pdf](https://documentation.espressif.com/esp32_datasheet_en.pdf)
+
+[17] Texas Instruments, _CC2538 Powerful Wireless Microcontroller System-On-Chip for 2.4-GHz IEEE 802.15.4, 6LoWPAN, and ZigBee Applications_, SWRS096D, 2015, mục 5.4 "Electrical Characteristics". [https://www.ti.com/lit/ds/symlink/cc2538.pdf](https://www.ti.com/lit/ds/symlink/cc2538.pdf)
 
